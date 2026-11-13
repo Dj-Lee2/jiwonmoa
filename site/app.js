@@ -1648,18 +1648,53 @@
     });
   }
   window.addEventListener("resize", fitStatLabels);
-  function statTile(num, label, iconName, onClick, tone, of, ofLabel) {
+  /* 타일의 변화 한 줄(아이콘 + 짧은 글). tone: up(새로 늘어남, 파랑)·up-svc(초록)·urgent(빨강)·quiet(회색) */
+  function statDelta(tone, iconName, parts) {
+    var line = el("span", { className: "stat-delta " + tone }, icon(iconName));
+    parts.forEach(function (p) { if (p) line.append(p); });
+    return line;
+  }
+  /* 이번 주 마감 띠 — 오늘부터 7일, 칸마다 그날 마감하는 지원사업 수(진할수록 많음), 오늘 칸은 빨간 도장 테두리 */
+  function weekStrip(items) {
+    var per = {};
+    items.forEach(function (n) { if (n.e) per[n.e] = (per[n.e] || 0) + 1; });
+    var cells = [];
+    for (var k = 0; k < 7; k++) {
+      var d = addDays(today, k);
+      cells.push({ d: k === 0 ? "오늘" : WEEKDAY[new Date(Date.parse(d + "T00:00:00Z")).getUTCDay()], n: per[d] || 0, today: k === 0 });
+    }
+    return cellStrip(cells, "orange");
+  }
+  /* 칸 띠: 탁상 달력처럼 작은 칸에 이름과 수, 많을수록 진하게(4단계, 띠 안에서 견줌) */
+  function cellStrip(cells, tone) {
+    var max = Math.max.apply(null, cells.map(function (c) { return c.n; }).concat(1));
+    var strip = el("span", { className: "week-strip tone-" + tone + (cells.length < 7 ? " few" : ""), "aria-hidden": "true", style: "--cells:" + cells.length });
+    cells.forEach(function (c) {
+      var lvl = c.n ? Math.min(4, 1 + Math.floor(3 * c.n / max)) : 0;
+      strip.append(el("span", { className: "wk lv" + lvl + (c.today ? " today" : "") + (c.empty ? " empty" : "") },
+        el("span", { className: "wk-d", text: c.d }), el("span", { className: "wk-n", text: c.empty ? "?" : c.n ? fmtN(c.n) : "·" })));
+    });
+    return strip;
+  }
+  function monthDay(iso) { return (+iso.slice(5, 7)) + "." + (+iso.slice(8, 10)); }
+  function weekDelta(n) {
+    return n ? statDelta("up", "arrow-up-right", [el("b", { text: "+" + fmtN(n) }), " 이번 주"]) : statDelta("quiet", "minus", ["이번 주 새로 없음"]);
+  }
+  function statTile(num, label, iconName, onClick, tone, of, ofLabel, strip, delta) {
+    if (delta === undefined && strip && !strip.classList.contains("week-strip")) { delta = strip; strip = null; }
     var mark = icon(iconName);
     mark.classList.add("tone-" + tone);
     var share = of > 0 ? num / of : 0;
     var pct = of > 0 ? (share < 0.01 && num > 0 ? "1% 미만" : Math.round(share * 100) + "%") : "";
-    var b = el("button", { type: "button", className: "stat", "aria-haspopup": "dialog", "aria-expanded": "false",
+    var b = el("button", { type: "button", className: "stat stat-" + tone, "aria-haspopup": "dialog", "aria-expanded": "false",
       "aria-label": label + " " + fmtN(num) + "건, " + ofLabel + " " + fmtN(of) + "건 중 " + pct + ". 누르면 요약을 봅니다" },
       el("span", { className: "stat-num", text: fmtN(num) }),
       el("span", { className: "stat-label" }, mark,
         STAT_SHORT[label] ? el("span", { className: "stat-full", text: label }) : label,
         STAT_SHORT[label] ? el("span", { className: "stat-short", "aria-hidden": "true", text: STAT_SHORT[label] }) : null,
         icon("arrow-right")),
+      delta || null,
+      strip || null,
       // 무엇 중인지(기준)는 늘 보인다: 칸이 좁으면 줄인 이름(OF_SHORT), 그래도 모자라면(320px·글자 크게) 숫자만 — fitStatLabels
       el("span", { className: "stat-of" }, el("span", null,
         el("span", { className: "of-what", text: ofLabel + " " }),
@@ -1667,6 +1702,7 @@
         fmtN(of) + "건 중"), el("span", { text: pct })));
     // 누르면 바로 목록으로 가지 않고 화면 가운데 요약 창(openPeek "modal", 뒤는 어둡게)을 연다. 목록은 창의 '모두 보기'로.
     // 휴대폰은 다른 요약과 같은 아래 시트
+    if (delta) b.setAttribute("aria-label", b.getAttribute("aria-label").replace(". 누르면", ", " + delta.textContent + ". 누르면"));
     b.addEventListener("click", function () { openPeek("stat:" + label, b, onClick, null, "modal"); });
     return b;
   }
@@ -1697,7 +1733,8 @@
         el("span", { className: "stat-num" }, icon("user-circle-plus"), el("span", { text: "입력" })),
         el("span", { className: "stat-label" }, icon("user-circle-check"), el("span", { className: "stat-full", text: "내 조건에 맞음" }),
           el("span", { className: "stat-short", "aria-hidden": "true", text: "내 조건" }), icon("arrow-right")),
-        el("span", { className: "stat-of" }, el("span", { text: "나이·소득을 넣어 보세요" })));
+        statDelta("quiet", "user", ["나이·소득·성별"]),
+        el("span", { className: "stat-of" }, el("span", { text: "넣으면 세어 드려요" })));
       b0.querySelector(".stat-label .ph-user-circle-check").classList.add("tone-dark");
       b0.addEventListener("click", function () { openPeek("stat:me", b0, meFormSpec, null, "modal"); });
       return b0;
@@ -1717,7 +1754,8 @@
     // 타일 이름은 한 줄에 들도록 '내 조건에 맞음'(창 제목·화면 읽기는 '내 조건에 맞는 지원사업')
     var b = statTile(nFit.length + sFit.length, "내 조건에 맞음", "user-circle-check", function () {
       return mePairSpec(nFit, sFit);
-    }, "dark", withCond, "조건 있는 지원사업");
+    }, "dark", withCond, "조건 있는 지원사업",
+      statDelta("quiet", "user", [meLabel()]));
     b.setAttribute("aria-label", b.getAttribute("aria-label").replace("내 조건에 맞음", "내 조건(" + meLabel() + ")에 맞는 지원사업"));
     return b;
   }
@@ -1845,30 +1883,41 @@
     var budgetN = live.filter(function (n) { return statusOf(n) === "소진 시까지"; });
     var alwaysN = live.filter(function (n) { return statusOf(n) === "상시"; });
     var where = regionPrefix();
+    // 타일의 '움직임' 한 줄: 무엇과 비교한 변화인지 함께(unslop: 숫자 카드 = 이름·숫자·변화). 장식 대신 정보
+    var weekAgo = addDays(today, -6);
+    var newThisWeek = function (arr) { return arr.filter(function (n) { return n.fs && n.fs >= weekAgo; }).length; };
+    var dToday = soonAll.filter(function (n) { return n.e === today; }).length;
+    var d3 = soonAll.filter(function (n) { return daysBetween(today, n.e) <= 3; }).length;
+    var firstStart = laterN.map(function (n) { return n.s; }).filter(Boolean).sort()[0];
+    var newSvc = (META.newServices || []).filter(inRegion).length;
     $("#homeStats").replaceChildren(
       statTile(soonAll.length, "7일 안에 마감", "clock", function () {
         return { title: where + "7일 안에 마감하는 지원사업", sub: "마감일 있는 지원사업 " + fmtN(withDue.length) + "건 중 " + fmtN(soonAll.length) + "건",
           cards: [
             statCard(soonN, "모집 공고", false, function () { goTo({ tab: "open", soon: true, sort: "deadline" }); }, "7일 안에 마감하는 모집 공고가 없습니다."),
             statCard(soonS, "공공서비스", true, function () { goTo({ tab: "services", soon: true, sort: "deadline" }); }, "7일 안에 마감하는 공공서비스가 없습니다.")] };
-      }, "orange", withDue.length, "마감일 있는 지원사업"), // 색 규칙: 빨강 = 오늘~D-3, 주황 = 7일 안
+      }, "orange", withDue.length, "마감일 있는 지원사업", // 색 규칙: 빨강 = 오늘~D-3, 주황 = 7일 안
+      weekStrip(soonAll),
+      statDelta(d3 ? "urgent" : "quiet", "alarm", d3 ? [dToday ? el("span", { className: "wide-only", text: "오늘 " + fmtN(dToday) + " · " }) : "", "3일 안 ", el("b", { text: fmtN(d3) + "건" })] : ["3일 안 없음"])),
       // 접수 예정: 7일 안에 시작하는 공고는 홈 맨 아래 '곧 접수가 시작되는 공고'에서 보이므로 그 뒤에 시작하는 것만
       statTile(laterN.length, "접수 예정", "calendar-check", function () {
         return noticePeek(laterN, where + "접수 예정인 모집 공고", SOON_DAYS + "일 뒤에 접수를 시작하는 것",
           { label: fmtN(laterN.length) + "건 모두 보기", go: function () { goTo({ tab: "open", starts: "later", sort: "deadline" }); } }, null);
-      }, "blue", live.length, "모집 공고"),
+      }, "blue", live.length, "모집 공고",
+      statDelta("quiet", "calendar-blank", firstStart ? ["첫 시작 ", el("b", { text: monthDay(firstStart) })] : ["시작일 없음"])),
       statTile(budgetN.length, "예산 소진 시까지", "hourglass-medium", function () {
         return noticePeek(budgetN, where + "예산 소진 시까지 받는 모집 공고", "마감일 없이 예산이 다 쓰이면 끝나는 공고",
           { label: fmtN(budgetN.length) + "건 모두 보기", go: function () { goTo({ tab: "open", st: ["소진 시까지"] }); } }, null);
-      }, "blue", live.length, "모집 공고"),
+      }, "blue", live.length, "모집 공고", weekDelta(newThisWeek(budgetN))),
       // 상시 접수: 마감일 없이 늘 받는 모집 공고(홈 어디에도 숫자로 안 보이던 묶음)
       statTile(alwaysN.length, "상시 접수", "infinity", function () {
         return noticePeek(alwaysN, where + "상시 접수하는 모집 공고", "마감일 없이 늘 신청을 받는 공고",
           { label: fmtN(alwaysN.length) + "건 모두 보기", go: function () { goTo({ tab: "open", st: ["상시"] }); } }, null);
-      }, "blue", live.length, "모집 공고"),
+      }, "blue", live.length, "모집 공고", weekDelta(newThisWeek(alwaysN))),
       statTile(svcN, "공공서비스", "hand-heart", function () {
         return servicePeek("all", { title: where + "공공서비스", n: svcN, more: {} });
-      }, "green", live.length + svcN, "전체 지원사업"),
+      }, "green", live.length + svcN, "전체 지원사업",
+      statDelta(newSvc ? "up-svc" : "quiet", newSvc ? "arrow-up-right" : "minus", newSvc ? [el("b", { text: "+" + fmtN(newSvc) }), " 30일 새로"] : ["30일 새로 없음"])),
       meTile(live));
     fitStatLabels();
     if (!statsGrown) { $("#homeStats").classList.add("grow"); statsGrown = true; }
@@ -3409,8 +3458,7 @@
       });
       foot = el("div", null, more);
     }
-    function md(iso) { var p = iso.split("-"); return (+p[1]) + "." + (+p[2]); }
-    var range = up.from ? md(up.from) + "~" + md(up.to) : "";
+    var range = up.from ? monthDay(up.from) + "~" + monthDay(up.to) : "";
     var card = vizCard("곧 올라올 수 있는 공고",
       "작년 " + range + "에 접수를 시작한 국고보조금 공고 " + fmtN(items.length) + "개",
       list, foot);

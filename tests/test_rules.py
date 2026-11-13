@@ -421,6 +421,8 @@ class SecurityHeaderTest(unittest.TestCase):
         self.assertNotIn('badge("아직 없음"', app)
         self.assertNotIn("i < 42", app)  # 마감 달력은 빈 줄 없이
         self.assertIn("function niceBreaks", app)
+        self.assertIn("weekStrip(soonAll)", app)  # 숫자 타일: 7일 안 마감 주인공 + 이번 주 마감 띠
+        self.assertNotIn("stat-ticks", app)
         self.assertIn("function groupSameNotices", app)  # 같은 공고 두 줄 → 하나
         html = (ROOT / "site" / "index.html").read_text(encoding="utf-8")
         self.assertIn("<noscript>", html)
