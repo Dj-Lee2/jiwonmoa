@@ -1343,28 +1343,41 @@ body.peek-lock .to-top, body.detail-open .to-top, body.filters-open .to-top, bod
 }
 @media (max-width: 639px) and (prefers-reduced-motion: no-preference) { #homeCharts { transition: height .2s ease-out; } }
 
-/* ---------- 숫자 타일: 7일 안 마감이 주인공(두 칸·연한 주황) + 이번 주 마감 띠(오늘~6일 뒤 날마다, weekStrip) ---------- */
-.home-stats { grid-template-columns: 2fr repeat(5, minmax(0, 1fr)); }
-.stat-orange { background: var(--orange-50); }
-.stat .stat-of { margin-top: auto; padding-top: 12px; } /* 옆 큰 타일 때문에 키가 커진 타일: 기준 줄을 바닥에 맞춘다 */
-.week-strip { display: grid; grid-template-columns: repeat(var(--cells, 7), minmax(0, 1fr)); gap: 4px; width: 100%; margin-top: 12px; }
-.wk { display: grid; justify-items: center; gap: 2px; min-width: 0; padding: 6px 0 4px; border-radius: 6px; background: var(--canvas); font-variant-numeric: tabular-nums; }
+/* ---------- 숫자 타일(11-13 형님 고름 'S', 복지로·Stripe식): 숫자 여섯을 한 상자에 세로줄로 나눠 한 줄, 그 아래 이번 주 마감 띠 ----------
+ * 모든 칸이 같은 높이라 빈 공간이 없다. 첫 칸(7일 안에 마감)만 연한 주황 */
+.home-stats { gap: 0; margin-bottom: 12px; border-radius: 20px; background: var(--surface-hover); overflow: hidden; }
+.home-stats > .stat { border-radius: 0; background: transparent; box-shadow: inset 1px 0 0 var(--line); }
+.home-stats > .stat:first-child { box-shadow: none; }
+.home-stats > .stat-orange { background: var(--orange-50); }
+.stat .stat-of { margin-top: auto; padding-top: 12px; } /* 기준 줄은 칸 바닥에 맞춘다 */
+@media (max-width: 1179px) { /* 3칸 × 2줄: 둘째 줄은 위에 가로줄 */
+  .home-stats > .stat:nth-child(4) { box-shadow: inset 0 1px 0 var(--line); }
+  .home-stats > .stat:nth-child(n+5) { box-shadow: inset 1px 0 0 var(--line), inset 0 1px 0 var(--line); }
+}
+@media (max-width: 639px) { /* 2칸 × 3줄 */
+  .home-stats { gap: 0; }
+  .home-stats > .stat:nth-child(odd) { box-shadow: inset 0 1px 0 var(--line); }
+  .home-stats > .stat:nth-child(even) { box-shadow: inset 1px 0 0 var(--line), inset 0 1px 0 var(--line); }
+  .home-stats > .stat:first-child { box-shadow: none; }
+  .home-stats > .stat:nth-child(2) { box-shadow: inset 1px 0 0 var(--line); }
+}
+/* 이번 주 마감 띠(weekStrip): 오늘~6일 뒤 날마다 마감 수, 많을수록 진한 주황, 오늘 칸은 빨간 도장 */
+.week-band { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 16px; margin-bottom: 44px; padding: 12px 20px; border-radius: 20px; background: var(--orange-50); }
+.wb-title { display: flex; align-items: center; gap: 8px; margin: 0; font-weight: 600; color: var(--fg-strong); white-space: nowrap; }
+.wb-title .ph { color: var(--soon-icon); font-size: 1.125rem; }
+.week-strip { display: grid; grid-template-columns: repeat(var(--cells, 7), minmax(0, 1fr)); gap: 4px; width: 100%; }
+.wk { display: grid; grid-auto-flow: column; justify-content: center; align-items: baseline; gap: 8px; min-width: 0; padding: 10px 0; border-radius: 8px;
+  background: var(--canvas); font-variant-numeric: tabular-nums; }
 .wk > span { max-width: 100%; overflow: hidden; white-space: nowrap; }
-.wk-d { font-size: .6875rem; color: var(--muted); font-weight: 400; }
-.wk-n { font-size: .875rem; font-weight: 600; color: var(--fg); }
+.wk-d { font-size: .75rem; color: var(--muted); font-weight: 400; }
+.wk-n { font-size: 1.125rem; font-weight: 600; color: var(--fg); }
 /* 칠하기 4단계(띠 안에서 견줌). 진한 두 단계는 흰 글자 */
 .tone-orange .wk.lv1 { background: #fde7d8; } .tone-orange .wk.lv2 { background: #f9c9a6; } .tone-orange .wk.lv3 { background: #e0782f; } .tone-orange .wk.lv4 { background: var(--soon); }
 .wk:is(.lv3, .lv4) .wk-n, .wk:is(.lv3, .lv4) .wk-d { color: #fff; }
-.wk.today { box-shadow: inset 0 0 0 1.5px var(--fg-strong); }
-.tone-orange .wk.today { box-shadow: inset 0 0 0 2px var(--red-600); } /* 마감 띠의 오늘 = 빨간 도장 */
-
-@media (min-width: 640px) and (max-width: 1179px) {
-  .home-stats { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-  .stat-orange { grid-column: 1 / -1; }
-  .home-stats > .stat:last-child { grid-column: span 2; }
-}
+.wk.today { box-shadow: inset 0 0 0 2px var(--red-600); } /* 오늘 = 빨간 도장 */
 @media (max-width: 639px) {
-  .home-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .stat-orange { grid-column: 1 / -1; }
-  .home-stats > .stat:last-child { grid-column: 1 / -1; }
+  .week-band { grid-template-columns: 1fr; gap: 8px; padding: 12px 16px; margin-bottom: 32px; }
+  .wk { grid-auto-flow: row; justify-items: center; gap: 2px; padding: 6px 0; }
+  .wk-n { font-size: .875rem; }
+  .wk-d { font-size: .6875rem; }
 }

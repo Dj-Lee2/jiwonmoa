@@ -1665,6 +1665,14 @@
     }
     return cellStrip(cells, "orange");
   }
+  function weekStripLabel(items) {
+    var out = [];
+    for (var k = 0; k < 7; k++) {
+      var d = addDays(today, k), n = items.filter(function (it) { return it.e === d; }).length;
+      out.push((k === 0 ? "오늘" : fmtDate(d)) + " " + n + "건");
+    }
+    return out.join(", ");
+  }
   /* 칸 띠: 탁상 달력처럼 작은 칸에 이름과 수, 많을수록 진하게(4단계, 띠 안에서 견줌) */
   function cellStrip(cells, tone) {
     var max = Math.max.apply(null, cells.map(function (c) { return c.n; }).concat(1));
@@ -1680,8 +1688,7 @@
   function weekDelta(n) {
     return n ? statDelta("up", "arrow-up-right", [el("b", { text: "+" + fmtN(n) }), " 이번 주"]) : statDelta("quiet", "minus", ["이번 주 새로 없음"]);
   }
-  function statTile(num, label, iconName, onClick, tone, of, ofLabel, strip, delta) {
-    if (delta === undefined && strip && !strip.classList.contains("week-strip")) { delta = strip; strip = null; }
+  function statTile(num, label, iconName, onClick, tone, of, ofLabel, delta) {
     var mark = icon(iconName);
     mark.classList.add("tone-" + tone);
     var share = of > 0 ? num / of : 0;
@@ -1694,7 +1701,6 @@
         STAT_SHORT[label] ? el("span", { className: "stat-short", "aria-hidden": "true", text: STAT_SHORT[label] }) : null,
         icon("arrow-right")),
       delta || null,
-      strip || null,
       // 무엇 중인지(기준)는 늘 보인다: 칸이 좁으면 줄인 이름(OF_SHORT), 그래도 모자라면(320px·글자 크게) 숫자만 — fitStatLabels
       el("span", { className: "stat-of" }, el("span", null,
         el("span", { className: "of-what", text: ofLabel + " " }),
@@ -1886,7 +1892,6 @@
     // 타일의 '움직임' 한 줄: 무엇과 비교한 변화인지 함께(unslop: 숫자 카드 = 이름·숫자·변화). 장식 대신 정보
     var weekAgo = addDays(today, -6);
     var newThisWeek = function (arr) { return arr.filter(function (n) { return n.fs && n.fs >= weekAgo; }).length; };
-    var dToday = soonAll.filter(function (n) { return n.e === today; }).length;
     var d3 = soonAll.filter(function (n) { return daysBetween(today, n.e) <= 3; }).length;
     var firstStart = laterN.map(function (n) { return n.s; }).filter(Boolean).sort()[0];
     var newSvc = (META.newServices || []).filter(inRegion).length;
@@ -1897,8 +1902,7 @@
             statCard(soonN, "모집 공고", false, function () { goTo({ tab: "open", soon: true, sort: "deadline" }); }, "7일 안에 마감하는 모집 공고가 없습니다."),
             statCard(soonS, "공공서비스", true, function () { goTo({ tab: "services", soon: true, sort: "deadline" }); }, "7일 안에 마감하는 공공서비스가 없습니다.")] };
       }, "orange", withDue.length, "마감일 있는 지원사업", // 색 규칙: 빨강 = 오늘~D-3, 주황 = 7일 안
-      weekStrip(soonAll),
-      statDelta(d3 ? "urgent" : "quiet", "alarm", d3 ? [dToday ? el("span", { className: "wide-only", text: "오늘 " + fmtN(dToday) + " · " }) : "", "3일 안 ", el("b", { text: fmtN(d3) + "건" })] : ["3일 안 없음"])),
+      statDelta(d3 ? "urgent" : "quiet", "alarm", d3 ? ["3일 안 ", el("b", { text: fmtN(d3) + "건" })] : ["3일 안 없음"])),
       // 접수 예정: 7일 안에 시작하는 공고는 홈 맨 아래 '곧 접수가 시작되는 공고'에서 보이므로 그 뒤에 시작하는 것만
       statTile(laterN.length, "접수 예정", "calendar-check", function () {
         return noticePeek(laterN, where + "접수 예정인 모집 공고", SOON_DAYS + "일 뒤에 접수를 시작하는 것",
@@ -1919,6 +1923,11 @@
       }, "green", live.length + svcN, "전체 지원사업",
       statDelta(newSvc ? "up-svc" : "quiet", newSvc ? "arrow-up-right" : "minus", newSvc ? [el("b", { text: "+" + fmtN(newSvc) }), " 30일 새로"] : ["30일 새로 없음"])),
       meTile(live));
+    // 이번 주 마감 띠: 숫자 줄 바로 아래 한 줄(오늘~6일 뒤 날마다 마감하는 지원사업, 고른 지역 기준)
+    var oldBand = $(".week-band"); if (oldBand) oldBand.remove();
+    $("#homeStats").after(el("div", { className: "week-band", role: "img",
+      "aria-label": "이번 주 날마다 마감하는 지원사업 수: " + weekStripLabel(soonAll) },
+      el("p", { className: "wb-title", "aria-hidden": "true" }, icon("calendar"), "이번 주 마감 · 날마다"), weekStrip(soonAll)));
     fitStatLabels();
     if (!statsGrown) { $("#homeStats").classList.add("grow"); statsGrown = true; }
     else $("#homeStats").classList.remove("grow");
