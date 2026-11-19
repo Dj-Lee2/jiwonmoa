@@ -3006,15 +3006,15 @@
         el("i", { className: "ph ph-arrow-right", "aria-hidden": "true" }));
       laterBtn.addEventListener("click", function () { goTo({ tab: tab, due: after + "~9999-12-31", sort: "deadline" }); });
     }
-    // 제목 옆 전환 단추 둘: 자료 종류(공고 | 공공서비스, '어느 지역에 많나요?' 지도 카드와 같은 모양)와 달
-    var tools = el("div", { className: "viz-tools" },
-      segToggle("duek", "달력에 보일 자료", [{ value: "n", label: "모집 공고" }, { value: "s", label: "공공서비스" }], dueKind,
-        function (v) { dueKind = v; }, "due"),
-      segToggle("due", "달력에 보일 달", months.map(function (monthIso, k) {
-        return { value: k, label: (+monthIso.slice(5, 7)) + "월" };
-      }), dueMonth, function (v) { dueMonth = v; }));
+    // 제목 옆은 자료 종류(공고 | 공공서비스, 지도 카드와 같은 모양) 하나만. 달 고르기는 달력 바로 위 가운데(탁상 달력의 달 이름 자리)
+    // — 머리에 알약 두 묶음이 붙어 꽉 차던 것(UI 검토 11-19)
+    var tools = segToggle("duek", "달력에 보일 자료", [{ value: "n", label: "모집 공고" }, { value: "s", label: "공공서비스" }], dueKind,
+      function (v) { dueKind = v; }, "due");
+    var monthBar = el("div", { className: "duecal-months" }, segToggle("due", "달력에 보일 달", months.map(function (monthIso, k) {
+      return { value: k, label: (+monthIso.slice(5, 7)) + "월" };
+    }), dueMonth, function (v) { dueMonth = v; }));
     return vizCard("언제 마감되나요?", sub,
-      el("div", { className: "viz-fig duecal-fig" }, root, el("div", { className: "duecal-foot" }, scale, laterBtn)), null, tools);
+      el("div", { className: "viz-fig duecal-fig" }, monthBar, root, el("div", { className: "duecal-foot" }, scale, laterBtn)), null, tools);
   }
 
   /* 실제 지도(vendor/korea-map.js, svg-maps CC BY 4.0). 작은 광역시는 지도 위 숫자가 가려지므로
@@ -3471,7 +3471,7 @@
     }
     var range = up.from ? monthDay(up.from) + "~" + monthDay(up.to) : "";
     var card = vizCard("곧 올라올 수 있는 공고",
-      "작년 " + range + "에 접수를 시작한 국고보조금 공고 " + fmtN(items.length) + "개",
+      "작년 " + range + "에 접수를 시작한 국고보조금 공고", // 부제는 한 줄 명사구(건수 덧붙임 빼서 옆 카드와 목록 시작을 맞춤)
       list, foot);
     card.classList.add("list-card");
     card._expandable = items.length > HOME_FIRST;
