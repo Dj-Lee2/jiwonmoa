@@ -423,6 +423,9 @@ class SecurityHeaderTest(unittest.TestCase):
         self.assertIn("function niceBreaks", app)
         self.assertIn("weekStrip(soonAll)", app)  # 숫자 줄 아래 이번 주 마감 띠
         self.assertNotIn("stat-ticks", app)
+        # 기본 글자 120%(본문 약 17px, KRDS 기준), '글자 크게'는 130%(11-19)
+        self.assertIn("html { font-size: 120%;", css)
+        self.assertIn('html[data-size="large"] { font-size: 130%; }', css)
         # 글자 크기 단계(11-19): 15·17·18px 계열(.9375·1.0625·1.125rem)은 글자에 쓰지 않는다(아이콘 .ph 크기는 예외)
         import re as _re
         for line in css.splitlines():

@@ -737,9 +737,10 @@
     // 민간 주관·신규 배지는 제목 위가 아니라 기관 줄 앞에: 배지 있는 줄만 제목이 28px 내려가 목록 리듬이 들쭉날쭉했다
     var tags = compact ? null : tagsOf(item);
     if (tags && !tags.childNodes.length) tags = null;
+    // 덧붙임(등록일·누적 조회·추가일)을 앞에: 좁은 카드에서 기관 이름이 '강…'처럼 한두 글자만 남던 것 → 덧붙임은 다 보이고 기관 이름이 말줄임
     var metaLine = extra ? el("span", { className: "row-meta row-line" },
-      meta ? el("span", { className: "row-line-main" }, tags, meta) : tags,
-      el("span", { className: "row-line-extra" + (meta ? " sep" : ""), text: extra }))
+      el("span", { className: "row-line-extra", text: extra }),
+      meta ? el("span", { className: "row-line-main sep" }, tags, meta) : tags)
       : meta || tags ? el("span", { className: "row-meta" }, tags, meta) : null;
     var sideDate = dateLine(item);
     var hit = el("button", { className: "row", type: "button", dataset: { id: item.id },
@@ -1972,7 +1973,7 @@
 
   /* 넓은 화면에서 '더 보기'로 목록이 길어지면 옆 칸이 함께 늘어나 빈 곳이 생긴다.
    * 그래서 목록 칸을 처음 5줄 높이로 고정하고, 더 붙은 줄은 칸 안에서 스크롤한다(좁은 화면은 그대로 늘어남) */
-  var WIDE_LISTS = "(min-width: 1100px)", WIDE_CHARTS = "(min-width: 900px)";
+  var WIDE_LISTS = "(min-width: 1200px)", WIDE_CHARTS = "(min-width: 900px)";
   function fitListHeight(ul, expandable, query) {
     ul.style.maxHeight = "";
     ul.classList.remove("scroll-list");
@@ -3471,7 +3472,7 @@
     }
     var range = up.from ? monthDay(up.from) + "~" + monthDay(up.to) : "";
     var card = vizCard("곧 올라올 수 있는 공고",
-      "작년 " + range + "에 접수를 시작한 국고보조금 공고", // 부제는 한 줄 명사구(건수 덧붙임 빼서 옆 카드와 목록 시작을 맞춤)
+      "작년 " + range + " 접수 시작한 국고보조금", // 부제는 한 줄 명사구(건수 덧붙임 빼서 옆 카드와 목록 시작을 맞춤)
       list, foot);
     card.classList.add("list-card");
     card._expandable = items.length > HOME_FIRST;
