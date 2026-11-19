@@ -101,7 +101,7 @@
     var home = $("#homePane"), list = $("#listLayout");
     if (home) home.hidden = false;
     if (list) list.hidden = true;
-    document.querySelectorAll("#homePane .sk-only, #homeStats, #homeCharts, .who-card, .home-grid, #homeUpcoming, #homeSearch")
+    document.querySelectorAll("#homePane .sk-only, #homeBoard, #homeCharts, .who-card, #homeUpcoming, #homeSearch")
       .forEach(function (e) { e.remove(); });
     var t = $("#homeTitle"), s = $("#homeSub");
     if (t) t.textContent = "자료를 불러오지 못했습니다";
@@ -1623,99 +1623,8 @@
     return ((svc.region[state.r] || {})[key] || 0) + (state.nat ? svc.national[key] : 0);
   }
 
-  /* 숫자 타일 아래 눈금 막대: 전체(of) 가운데 이 숫자가 차지하는 몫을 40칸 중 칠한 칸으로 보인다.
-   * 막대는 홈을 처음 그릴 때만 자라난다(지역을 바꿔 다시 그릴 때는 칸 수만 바뀐다) */
-  var statsGrown = false, todayDueTab = "open"; // 타일 = 숫자·이름·기준(눈금 막대 장식은 뺐다, unslop 11-12)
-  // 타일 이름이 칸보다 길 때(320px 휴대폰·글자 크게) 쓸 줄인 이름. 화면 읽기는 늘 전체 이름(aria-label)
-  var STAT_SHORT = { "7일 안에 마감": "7일 안 마감", "예산 소진 시까지": "예산 소진", "내 조건에 맞음": "내 조건", "공공서비스": "서비스" };
-  // 타일 아래 '무엇 N건 중'의 줄인 이름(넓은 화면 6칸·휴대폰). 늘 무엇 중인지 보이게(형님 지적: '901건 중'만 보이면 헷갈림)
-  var OF_SHORT = { "마감일 있는 지원사업": "마감일 있는", "모집 공고": "공고", "전체 지원사업": "전체", "조건 있는 지원사업": "조건 있는" };
-  /* 타일 이름이 한 줄에 다 들지 않으면 줄인 이름으로(.squeeze). 홈을 그린 뒤·글자 크기·창 크기가 바뀔 때 */
-  function fitStatLabels() {
-    // 아래 줄 '무엇 N건 중 · %': 무엇 중인지는 늘 보인다(형님 지적: '901건 중'만 보이면 헷갈림).
-    // 칸이 모자라면 타일 모두 같은 단계로 1 줄인 이름(.of-tight) → 2 % 숨김(막대가 몫을 보여 줌, .of-nopct) → 3 두 줄(.of-wrap)
-    var ofs = [].slice.call(document.querySelectorAll("#homeStats .stat-of")).filter(function (o) { return o.children.length > 1; });
-    var steps = ["of-tight", "of-nopct", "of-wrap"];
-    ofs.forEach(function (o) { steps.forEach(function (c) { o.classList.remove(c); }); });
-    function overflowing() {
-      return ofs.some(function (o) { var f = o.firstElementChild; return o.clientWidth && f.scrollWidth > f.clientWidth + 1; });
-    }
-    for (var k = 0; k < steps.length && overflowing(); k++) ofs.forEach(function (o) { o.classList.add(steps[k]); });
-    document.querySelectorAll("#homeStats .stat-label").forEach(function (l) {
-      var tile = l.closest(".stat"), cs = getComputedStyle(tile);
-      var room = tile.clientWidth - (parseFloat(cs.paddingLeft) || 0) - (parseFloat(cs.paddingRight) || 0);
-      l.classList.remove("tight", "squeeze");
-      if (!room) return; // 홈이 가려져 잴 수 없으면 다음에
-      if (l.scrollWidth > room + 1) l.classList.add("tight");
-      if (l.scrollWidth > room + 1 && l.querySelector(".stat-short")) l.classList.add("squeeze");
-    });
-  }
-  window.addEventListener("resize", fitStatLabels);
-  /* 타일의 변화 한 줄(아이콘 + 짧은 글). tone: up(새로 늘어남, 파랑)·up-svc(초록)·urgent(빨강)·quiet(회색) */
-  function statDelta(tone, iconName, parts) {
-    var line = el("span", { className: "stat-delta " + tone }, icon(iconName));
-    parts.forEach(function (p) { if (p) line.append(p); });
-    return line;
-  }
-  /* 이번 주 마감 띠 — 오늘부터 7일, 칸마다 그날 마감하는 지원사업 수(진할수록 많음), 오늘 칸은 빨간 도장 테두리 */
-  function weekStrip(items) {
-    var per = {};
-    items.forEach(function (n) { if (n.e) per[n.e] = (per[n.e] || 0) + 1; });
-    var cells = [];
-    for (var k = 0; k < 7; k++) {
-      var d = addDays(today, k);
-      cells.push({ d: k === 0 ? "오늘" : WEEKDAY[new Date(Date.parse(d + "T00:00:00Z")).getUTCDay()], n: per[d] || 0, today: k === 0 });
-    }
-    return cellStrip(cells, "orange");
-  }
-  function weekStripLabel(items) {
-    var out = [];
-    for (var k = 0; k < 7; k++) {
-      var d = addDays(today, k), n = items.filter(function (it) { return it.e === d; }).length;
-      out.push((k === 0 ? "오늘" : fmtDate(d)) + " " + n + "건");
-    }
-    return out.join(", ");
-  }
-  /* 칸 띠: 탁상 달력처럼 작은 칸에 이름과 수, 많을수록 진하게(4단계, 띠 안에서 견줌) */
-  function cellStrip(cells, tone) {
-    var max = Math.max.apply(null, cells.map(function (c) { return c.n; }).concat(1));
-    var strip = el("span", { className: "week-strip tone-" + tone + (cells.length < 7 ? " few" : ""), "aria-hidden": "true", style: "--cells:" + cells.length });
-    cells.forEach(function (c) {
-      var lvl = c.n ? Math.min(4, 1 + Math.floor(3 * c.n / max)) : 0;
-      strip.append(el("span", { className: "wk lv" + lvl + (c.today ? " today" : "") + (c.empty ? " empty" : "") },
-        el("span", { className: "wk-d", text: c.d }), el("span", { className: "wk-n", text: c.empty ? "?" : c.n ? fmtN(c.n) : "·" })));
-    });
-    return strip;
-  }
+  var todayDueTab = "open";
   function monthDay(iso) { return (+iso.slice(5, 7)) + "." + (+iso.slice(8, 10)); }
-  function weekDelta(n) {
-    return n ? statDelta("up", "arrow-up-right", [el("b", { text: "+" + fmtN(n) }), " 이번 주"]) : statDelta("quiet", "minus", ["이번 주 새로 없음"]);
-  }
-  function statTile(num, label, iconName, onClick, tone, of, ofLabel, delta) {
-    var mark = icon(iconName);
-    mark.classList.add("tone-" + tone);
-    var share = of > 0 ? num / of : 0;
-    var pct = of > 0 ? (share < 0.01 && num > 0 ? "1% 미만" : Math.round(share * 100) + "%") : "";
-    var b = el("button", { type: "button", className: "stat stat-" + tone, "aria-haspopup": "dialog", "aria-expanded": "false",
-      "aria-label": label + " " + fmtN(num) + "건, " + ofLabel + " " + fmtN(of) + "건 중 " + pct + ". 누르면 요약을 봅니다" },
-      el("span", { className: "stat-num", text: fmtN(num) }),
-      el("span", { className: "stat-label" }, mark,
-        STAT_SHORT[label] ? el("span", { className: "stat-full", text: label }) : label,
-        STAT_SHORT[label] ? el("span", { className: "stat-short", "aria-hidden": "true", text: STAT_SHORT[label] }) : null,
-        icon("arrow-right")),
-      delta || null,
-      // 무엇 중인지(기준)는 늘 보인다: 칸이 좁으면 줄인 이름(OF_SHORT), 그래도 모자라면(320px·글자 크게) 숫자만 — fitStatLabels
-      el("span", { className: "stat-of" }, el("span", null,
-        el("span", { className: "of-what", text: ofLabel + " " }),
-        OF_SHORT[ofLabel] ? el("span", { className: "of-short", "aria-hidden": "true", text: OF_SHORT[ofLabel] + " " }) : null,
-        fmtN(of) + "건 중"), el("span", { text: pct })));
-    // 누르면 바로 목록으로 가지 않고 화면 가운데 요약 창(openPeek "modal", 뒤는 어둡게)을 연다. 목록은 창의 '모두 보기'로.
-    // 휴대폰은 다른 요약과 같은 아래 시트
-    if (delta) b.setAttribute("aria-label", b.getAttribute("aria-label").replace(". 누르면", ", " + delta.textContent + ". 누르면"));
-    b.addEventListener("click", function () { openPeek("stat:" + label, b, onClick, null, "modal"); });
-    return b;
-  }
-
   /* ---------- 내 조건에 맞는 지원사업(홈 숫자 타일) ----------
    * 나이·소득·성별 조건이 '적혀 있고' 내 조건과 맞는 것만 센다(조건 없는 사업은 누구나라 세지 않음). 고른 지역 기준.
    * 공공서비스는 data/me.js(build_site.py me_index — 조건 있는 7천여 개만 짧게, 약 80KB)를 내 조건이 있을 때만 읽는다.
@@ -1735,38 +1644,28 @@
     });
   }
   function meFits(it) { return (it.na || it.ic || it.sx) && fitsMe(it) && inRegion(it); }
-  function meTile(live) {
+  /* 홈 '나에게 맞는 지원 찾기' 카드 머리 단추(#homeMe): 내 조건이 없으면 '내 조건 넣기', 있으면 맞는 수 → 요약 창 */
+  function renderMeButton(live) {
+    var b = $("#homeMe");
+    b.onclick = null;
     if (!hasMe()) {
-      var b0 = el("button", { type: "button", className: "stat me-empty", "aria-haspopup": "dialog", "aria-expanded": "false",
-        "aria-label": "내 조건에 맞는 지원사업. 나이·소득·성별을 넣으면 세어 드립니다" },
-        el("span", { className: "stat-num" }, icon("user-circle-plus"), el("span", { text: "입력" })),
-        el("span", { className: "stat-label" }, icon("user-circle-check"), el("span", { className: "stat-full", text: "내 조건에 맞음" }),
-          el("span", { className: "stat-short", "aria-hidden": "true", text: "내 조건" }), icon("arrow-right")),
-        statDelta("quiet", "user", ["나이·소득·성별"]),
-        el("span", { className: "stat-of" }, el("span", { text: "넣으면 세어 드려요" })));
-      b0.querySelector(".stat-label .ph-user-circle-check").classList.add("tone-dark");
-      b0.addEventListener("click", function () { openPeek("stat:me", b0, meFormSpec, null, "modal"); });
-      return b0;
+      b.disabled = false;
+      b.replaceChildren(icon("user-circle-plus"), "내 조건 넣기");
+      b.setAttribute("aria-label", "내 조건 넣기. 나이·소득·성별을 넣으면 맞는 지원사업을 세어 드립니다");
+      b.onclick = function () { openPeek("stat:me", b, meFormSpec, null, "modal"); };
+      return;
     }
     if (!meRows) {
-      // me.js를 받는 동안은 자리만(받으면 이 타일만 바꾼다 — 홈 전체를 다시 그리면 그래프가 다시 움직이므로)
-      var wait = el("div", { className: "stat stat-sk", "aria-hidden": "true" },
-        el("span", { className: "stat-num", text: "0" }), el("span", { className: "stat-label", text: "0" }),
-        el("span", { className: "stat-of" }, el("span", { text: "0" })));
-      ensureMe().then(function () { if (wait.isConnected) { wait.replaceWith(meTile(homeLive())); fitStatLabels(); } },
-        function () { if (wait.isConnected) wait.replaceWith(el("div", { className: "stat stat-sk" })); });
-      return wait;
+      b.disabled = true;
+      b.replaceChildren(icon("user-circle-check"), "내 조건 세는 중");
+      ensureMe().then(function () { renderMeButton(homeLive()); }, function () { b.replaceChildren(icon("user-circle-check"), "내 조건"); });
+      return;
     }
     var nFit = live.filter(meFits), sFit = meRows.filter(meFits);
-    var withCond = live.filter(function (n) { return n.na || n.ic || n.sx; }).length +
-      meRows.filter(function (s) { return inRegion(s); }).length;
-    // 타일 이름은 한 줄에 들도록 '내 조건에 맞음'(창 제목·화면 읽기는 '내 조건에 맞는 지원사업')
-    var b = statTile(nFit.length + sFit.length, "내 조건에 맞음", "user-circle-check", function () {
-      return mePairSpec(nFit, sFit);
-    }, "dark", withCond, "조건 있는 지원사업",
-      statDelta("quiet", "user", [meLabel()]));
-    b.setAttribute("aria-label", b.getAttribute("aria-label").replace("내 조건에 맞음", "내 조건(" + meLabel() + ")에 맞는 지원사업"));
-    return b;
+    b.disabled = false;
+    b.replaceChildren(icon("user-circle-check"), "내 조건에 맞음 ", el("strong", { text: fmtN(nFit.length + sFit.length) + "건" }), icon("arrow-right"));
+    b.setAttribute("aria-label", "내 조건(" + meLabel() + ")에 맞는 지원사업 " + fmtN(nFit.length + sFit.length) + "건. 누르면 요약을 봅니다");
+    b.onclick = function () { openPeek("stat:me", b, function () { return mePairSpec(nFit, sFit); }, null, "modal"); };
   }
   /* 내 조건이 있을 때 요약: 모집 공고 | 공공서비스 두 장 + '조건 바꾸기' */
   function mePairSpec(nFit, sFit) {
@@ -1781,8 +1680,7 @@
     change.addEventListener("click", function (e) {
       e.stopPropagation(); // 바로 연 입력 창을 '창 밖을 눌렀다'로 보고 닫지 않게(누른 단추는 앞 창과 함께 사라진다)
       closePeek(false, true);
-      var t = document.querySelector("#homeStats .stat:last-child");
-      if (t) openPeek("stat:me-edit", t, meFormSpec, null, "modal");
+      openPeek("stat:me-edit", $("#homeMe"), meFormSpec, null, "modal");
     });
     return { title: regionPrefix() + "내 조건에 맞는 지원사업", sub: meLabel() + " · 나이·소득·성별 조건이 적혀 있고 맞는 것(조건 없는 사업은 빼고 셈)",
       cards: [statCard(nFit, "모집 공고", false, function () { goTo({ tab: "open", fit: true }); }, "나이 조건이 맞는 모집 공고가 없습니다."), svcCard],
@@ -1814,8 +1712,8 @@
       closePeek(false, true);
       renderHome();
       if (hasMe()) ensureMe().then(function () {
-        var t = document.querySelector("#homeStats .stat:last-child");
-        if (t && !t.classList.contains("stat-sk")) t.click(); // 센 결과를 바로 보여 준다
+        var t = $("#homeMe");
+        if (t && !t.disabled) t.click(); // 센 결과를 바로 보여 준다
       });
     });
     var clear = null;
@@ -1857,6 +1755,95 @@
     return b;
   }
 
+  /* ---------- 오늘 볼 공고(홈 맨 위 대시보드, 11-19 B안) ----------
+   * 탭(마감 임박 · 오늘 새로 · 곧 접수 시작) + 판: 왼쪽 날짜별 막대 8칸, 막대를 누르면 오른쪽에 그날 공고.
+   * 숫자는 모두 모집 공고 기준(민간 주관 포함, 고른 지역 기준). 많이 찾는·곧 올라올·새 공공서비스는 아래 카드에 있어 탭에 두지 않는다 */
+  var boardTab = "soon", boardDay = {};
+  function dayCols(from, n, key, items, hotFn, mark) {
+    var cols = [];
+    for (var k = 0; k < n; k++) {
+      var d = addDays(from, k);
+      var its = items.filter(function (it) { return it[key] === d; });
+      cols.push({ d: d, wd: d === mark ? "오늘" : WEEKDAY[new Date(Date.parse(d + "T00:00:00Z")).getUTCDay()],
+        date: monthDay(d), n: its.length, items: its, hot: hotFn(d), mark: d === mark });
+    }
+    return cols;
+  }
+  function boardTabs(live) {
+    var soon = live.filter(isSoon).sort(function (a, b) { return a.e.localeCompare(b.e) || a.t.localeCompare(b.t, "ko"); });
+    var end = addDays(today, SOON_DAYS);
+    var fresh = live.filter(function (n) { return n.pd && n.pd <= NEW_DAY && daysBetween(n.pd, NEW_DAY) < 8; })
+      .sort(function (a, b) { return b.pd.localeCompare(a.pd) || a.t.localeCompare(b.t, "ko"); });
+    var starts = live.filter(startsSoon).sort(function (a, b) { return a.s.localeCompare(b.s) || a.t.localeCompare(b.t, "ko"); });
+    var range = " (" + monthDay(today) + "~" + monthDay(end) + ") ";
+    return [
+      { k: "soon", label: "마감 임박", n: soon.length, tone: "orange", unit: "마감",
+        cols: dayCols(today, SOON_DAYS + 1, "e", soon, function (d) { return daysBetween(today, d) <= 3; }, today),
+        title: "날짜별 마감 · 오늘부터 " + SOON_DAYS + "일" + range + fmtN(soon.length) + "건", legend: ["3일 안", "그 뒤"],
+        all: { tab: "open", soon: true, sort: "deadline" }, dayGo: function (d) { return { tab: "open", due: d + "~" + d, sort: "deadline" }; },
+        extra: function () { return null; } },
+      { k: "new", label: newDayLabel() + " 새로", n: fresh.filter(isTodayNew).length, tone: "blue", unit: "등록",
+        cols: dayCols(addDays(NEW_DAY, -7), 8, "pd", fresh, function (d) { return d === NEW_DAY; }, NEW_DAY),
+        title: "날짜별 새 공고 · 최근 8일 (" + monthDay(addDays(NEW_DAY, -7)) + "~" + monthDay(NEW_DAY) + ") " + fmtN(fresh.length) + "건",
+        legend: [newDayLabel(), "그 전"], all: { tab: "open", nw: true, sort: "posted" },
+        dayGo: function (d) { return d === NEW_DAY ? { tab: "open", td: true, sort: "posted" } : null; },
+        extra: function (n) { return fmtDate(n.pd) + " 등록"; } },
+      { k: "starts", label: "곧 접수 시작", n: starts.length, tone: "blue", unit: "접수 시작",
+        cols: dayCols(today, SOON_DAYS + 1, "s", starts, function (d) { return daysBetween(today, d) <= 3; }, today),
+        title: "날짜별 접수 시작 · 오늘부터 " + SOON_DAYS + "일" + range + fmtN(starts.length) + "건", legend: ["3일 안", "그 뒤"],
+        all: { tab: "open", starts: "soon", sort: "deadline" }, dayGo: function () { return null; },
+        extra: function (n) { return fmtDate(n.s) + " 시작"; } }
+    ];
+  }
+  function boardBars(t, pick, onPick) {
+    var max = Math.max.apply(null, t.cols.map(function (c) { return c.n; }).concat(1));
+    var box = el("div", { className: "bd-bars", style: "--cols:" + t.cols.length });
+    t.cols.forEach(function (c) {
+      var lab = fmtDate(c.d) + " " + t.unit + " " + fmtN(c.n) + "건";
+      var b = el("button", { type: "button", className: "bd-col" + (c.mark ? " mark" : "") + (c.hot ? " hot" : "") + (c.n ? "" : " zero") + (pick === c.d ? " on" : ""),
+        "aria-pressed": String(pick === c.d), "aria-label": lab, title: lab },
+        el("span", { className: "bd-n", text: fmtN(c.n) }),
+        el("span", { className: "bd-track" }, el("span", { className: "bd-bar", style: "--h:" + (c.n ? Math.max(4, Math.round(100 * c.n / max)) : 0) + "%" })),
+        el("span", { className: "bd-wd", text: c.wd }), el("span", { className: "bd-date", text: c.date }));
+      b.addEventListener("click", function () { onPick(c.d); });
+      box.append(b);
+    });
+    return box;
+  }
+  function renderBoard(live, at) {
+    var tabs = boardTabs(live), cur = tabs.filter(function (t) { return t.k === boardTab; })[0] || tabs[0];
+    var box = $("#homeBoard");
+    var head = el("div", { className: "bd-head" }, el("h2", { id: "homeBoardTitle", text: "오늘 볼 공고" }),
+      el("p", { className: "bd-sub", text: "숫자는 모두 모집 공고 기준이에요 · " + fmtStamp(at) + " 수집" }));
+    var tabBar = el("div", { className: "bd-pills", role: "group", "aria-label": "볼 공고 고르기" });
+    tabs.forEach(function (t) {
+      var b = el("button", { type: "button", className: "bd-pill tone-" + t.tone, "aria-pressed": String(t === cur) },
+        el("span", { className: "bd-pl", text: t.label }), el("b", { className: "bd-pn", text: fmtN(t.n) }));
+      b.addEventListener("click", function () { boardTab = t.k; renderBoard(live, at); var f = box.querySelector(".bd-pill[aria-pressed=true]"); if (f) f.focus(); });
+      tabBar.append(b);
+    });
+    // 처음 고른 날: 오늘(새 공고는 마지막 수집일) 칸에 공고가 있으면 그 칸, 없으면 공고가 있는 첫 칸
+    var pick = boardDay[cur.k];
+    if (!pick) { var first = cur.cols.filter(function (c) { return c.mark && c.n; })[0] || cur.cols.filter(function (c) { return c.n; })[0]; pick = (first || cur.cols[0]).d; }
+    var col = cur.cols.filter(function (c) { return c.d === pick; })[0];
+    var go = cur.dayGo(pick);
+    var more = el("button", { type: "button", className: "more-link" }, go && col.n ? "이날 모두 보기" : cur.label + " 전체", icon("arrow-right"));
+    more.addEventListener("click", function () { goTo(go && col.n ? go : cur.all); });
+    var list = el("ul", { className: "results bd-list" });
+    fillList(list, col.items.slice(0, 4).map(function (n) { return row(n, cur.extra(n), true); }),
+      fmtDate(pick) + "에는 " + cur.unit + "하는 공고가 없습니다.");
+    var side = el("div", { className: "bd-side" },
+      el("div", { className: "bd-dh" }, el("strong", { text: fmtDate(pick) + " " + cur.unit + " " + fmtN(col.n) + "건" }), more), list);
+    var key = el("span", { className: "bd-legend", "aria-hidden": "true" },
+      el("span", null, el("i", { className: "hot" }), cur.legend[0]), el("span", null, el("i"), cur.legend[1]));
+    var panel = el("div", { className: "bd-panel tone-" + cur.tone },
+      el("div", { className: "bd-ph" }, el("p", { className: "bd-pt", text: cur.title }), key),
+      el("div", { className: "bd-split" }, boardBars(cur, pick, function (d) {
+        boardDay[cur.k] = d; renderBoard(live, at); var f = box.querySelector(".bd-col.on"); if (f) f.focus();
+      }), side));
+    box.replaceChildren(head, tabBar, panel);
+  }
+
   function renderHome() {
     var live = NOTICES.filter(function (n) { return statusOf(n) !== "마감" && inRegion(n); });
     var runs = META.runs || [];
@@ -1883,57 +1870,9 @@
     todayButton($("#homeTodayDue"), dueToday.length, el("span", { className: "badge urgent", text: "D-DAY" }), "오늘 마감인 지원사업 ");
     $("#homeTodayRow").hidden = false;
 
-    var svcN = svcCount("all");
-    // 7일 안에 마감: 모집 공고 + 마감일 있는 공공서비스. 눈금은 '마감일 있는 지원사업' 가운데 몫
-    var withDue = live.filter(hasDue).concat(dueSvc.filter(hasDue)), soonAll = withDue.filter(isSoon);
-    // 숫자 타일을 누르면 요약 창. '7일 안에 마감'은 모집 공고와 공공서비스가 섞여 있어 두 장(종류별)으로 나눠 보인다
-    var soonN = live.filter(isSoon), soonS = dueSvc.filter(isSoon);
-    var laterN = live.filter(function (n) { return statusOf(n) === "접수 예정" && !startsSoon(n); });
-    var budgetN = live.filter(function (n) { return statusOf(n) === "소진 시까지"; });
-    var alwaysN = live.filter(function (n) { return statusOf(n) === "상시"; });
-    var where = regionPrefix();
-    // 타일의 '움직임' 한 줄: 무엇과 비교한 변화인지 함께(unslop: 숫자 카드 = 이름·숫자·변화). 장식 대신 정보
-    var weekAgo = addDays(today, -6);
-    var newThisWeek = function (arr) { return arr.filter(function (n) { return n.fs && n.fs >= weekAgo; }).length; };
-    var d3 = soonAll.filter(function (n) { return daysBetween(today, n.e) <= 3; }).length;
-    var firstStart = laterN.map(function (n) { return n.s; }).filter(Boolean).sort()[0];
-    var newSvc = (META.newServices || []).filter(inRegion).length;
-    $("#homeStats").replaceChildren(
-      statTile(soonAll.length, "7일 안에 마감", "clock", function () {
-        return { title: where + "7일 안에 마감하는 지원사업", sub: "마감일 있는 지원사업 " + fmtN(withDue.length) + "건 중 " + fmtN(soonAll.length) + "건",
-          cards: [
-            statCard(soonN, "모집 공고", false, function () { goTo({ tab: "open", soon: true, sort: "deadline" }); }, "7일 안에 마감하는 모집 공고가 없습니다."),
-            statCard(soonS, "공공서비스", true, function () { goTo({ tab: "services", soon: true, sort: "deadline" }); }, "7일 안에 마감하는 공공서비스가 없습니다.")] };
-      }, "orange", withDue.length, "마감일 있는 지원사업", // 색 규칙: 빨강 = 오늘~D-3, 주황 = 7일 안
-      statDelta(d3 ? "urgent" : "quiet", "alarm", d3 ? ["3일 안 ", el("b", { text: fmtN(d3) + "건" })] : ["3일 안 없음"])),
-      // 접수 예정: 7일 안에 시작하는 공고는 홈 맨 아래 '곧 접수가 시작되는 공고'에서 보이므로 그 뒤에 시작하는 것만
-      statTile(laterN.length, "접수 예정", "calendar-check", function () {
-        return noticePeek(laterN, where + "접수 예정인 모집 공고", SOON_DAYS + "일 뒤에 접수를 시작하는 것",
-          { label: fmtN(laterN.length) + "건 모두 보기", go: function () { goTo({ tab: "open", starts: "later", sort: "deadline" }); } }, null);
-      }, "blue", live.length, "모집 공고",
-      statDelta("quiet", "calendar-blank", firstStart ? ["첫 시작 ", el("b", { text: monthDay(firstStart) })] : ["시작일 없음"])),
-      statTile(budgetN.length, "예산 소진 시까지", "hourglass-medium", function () {
-        return noticePeek(budgetN, where + "예산 소진 시까지 받는 모집 공고", "마감일 없이 예산이 다 쓰이면 끝나는 공고",
-          { label: fmtN(budgetN.length) + "건 모두 보기", go: function () { goTo({ tab: "open", st: ["소진 시까지"] }); } }, null);
-      }, "blue", live.length, "모집 공고", weekDelta(newThisWeek(budgetN))),
-      // 상시 접수: 마감일 없이 늘 받는 모집 공고(홈 어디에도 숫자로 안 보이던 묶음)
-      statTile(alwaysN.length, "상시 접수", "infinity", function () {
-        return noticePeek(alwaysN, where + "상시 접수하는 모집 공고", "마감일 없이 늘 신청을 받는 공고",
-          { label: fmtN(alwaysN.length) + "건 모두 보기", go: function () { goTo({ tab: "open", st: ["상시"] }); } }, null);
-      }, "blue", live.length, "모집 공고", weekDelta(newThisWeek(alwaysN))),
-      statTile(svcN, "공공서비스", "hand-heart", function () {
-        return servicePeek("all", { title: where + "공공서비스", n: svcN, more: {} });
-      }, "green", live.length + svcN, "전체 지원사업",
-      statDelta(newSvc ? "up-svc" : "quiet", newSvc ? "arrow-up-right" : "minus", newSvc ? [el("b", { text: "+" + fmtN(newSvc) }), " 30일 새로"] : ["30일 새로 없음"])),
-      meTile(live));
-    // 이번 주 마감 띠: 숫자 줄 바로 아래 한 줄(오늘~6일 뒤 날마다 마감하는 지원사업, 고른 지역 기준)
-    var oldBand = $(".week-band"); if (oldBand) oldBand.remove();
-    $("#homeStats").after(el("div", { className: "week-band", role: "img",
-      "aria-label": "이번 주 날마다 마감하는 지원사업 수: " + weekStripLabel(soonAll) },
-      el("p", { className: "wb-title", "aria-hidden": "true" }, icon("calendar"), "이번 주 마감 · 날마다"), weekStrip(soonAll)));
-    fitStatLabels();
-    if (!statsGrown) { $("#homeStats").classList.add("grow"); statsGrown = true; }
-    else $("#homeStats").classList.remove("grow");
+    // 맨 위 '오늘 볼 공고'(11-19 B안): 숫자 타일 6칸·이번 주 마감 띠·윗줄 목록 카드 셋을 대신한다
+    renderBoard(live, at);
+    renderMeButton(live);
 
     renderFavs();
     renderHomeLists(live);
@@ -1962,7 +1901,7 @@
 
   /* 홈 목록: 처음 5개, 바닥 '더 보기'를 누를 때마다 10개씩(곧 올라올 수 있는 공고와 같게) */
   var HOME_FIRST = 5, HOME_STEP = 10;
-  var homeShown = { soon: HOME_FIRST, fresh: HOME_FIRST, starts: HOME_FIRST, pop: HOME_FIRST };
+  var homeShown = { pop: HOME_FIRST };
   function homeList(key, box, moreBtn, items, makeRow, emptyText) {
     fillList(box, items.slice(0, homeShown[key]).map(function (n) { return makeRow(n); }), emptyText);
     var rest = items.length - homeShown[key];
@@ -2009,7 +1948,6 @@
     return (META.dueServices || []).filter(function (s) { return statusOf(s) !== "마감"; });
   }
   function homeDueSvc() { return dueServices().filter(inRegion); }
-  function hasDue(it) { return statusOf(it) === "접수 중" && it.e; }
   /* 공고와 공공서비스가 섞인 목록·달력에서 누를 때 갈 탭: 건수가 더 많은 쪽(같으면 공고) */
   function dueTab(items) {
     var s = items.filter(function (i) { return i.k === "s"; }).length;
@@ -2017,24 +1955,6 @@
   }
 
   function renderHomeLists(live) {
-    // 마감이 가까운 지원사업: 접수 중이고 마감일이 있는 모집 공고 + 공공서비스, 마감 빠른 순. 공공서비스는 초록 '서비스' 표시
-    var soon = live.filter(hasDue).concat(homeDueSvc().filter(hasDue))
-      .sort(function (a, b) { return a.e.localeCompare(b.e) || a.t.localeCompare(b.t, "ko"); });
-    homeList("soon", $("#homeSoon"), $("#homeSoonMore"), soon, function (n) { return row(n, null, true, true); },
-      "지금 접수 중인 마감일 있는 지원사업이 없습니다.");
-
-    var fresh = live.filter(function (n) { return postedWithin(n, RECENT_DAYS); })
-      .sort(function (a, b) { return b.pd.localeCompare(a.pd) || a.t.localeCompare(b.t, "ko"); });
-    $("#homeNewCount").textContent = fmtN(fresh.length);
-    homeList("fresh", $("#homeNew"), $("#homeNewMore"), fresh, function (n) { return row(n, fmtDate(n.pd) + " 등록", true); },
-      "최근 " + RECENT_DAYS + "일 동안 새로 올라온 공고가 없습니다.");
-
-    // 곧 접수가 시작되는 공고: 접수 예정 중 7일 안에 시작하는 모집 공고, 시작이 빠른 순(새로 올라온 공고 오른쪽)
-    var starts = live.filter(startsSoon).sort(function (a, b) { return a.s.localeCompare(b.s) || a.t.localeCompare(b.t, "ko"); });
-    $("#homeStartsCount").textContent = fmtN(starts.length);
-    homeList("starts", $("#homeStarts"), $("#homeStartsMore"), starts, function (n) { return row(n, null, true); },
-      SOON_DAYS + "일 안에 접수를 시작하는 공고가 없습니다.");
-
     renderPopular(live);
   }
 
@@ -3561,7 +3481,7 @@
   var homePhone = window.matchMedia("(max-width: 639px)");
   function chartsPeek() { return homePhone.matches ? 28 : 0; }
   var listPick = 0, chartPick = 0, chartsRO = null;
-  var LIST_PICK_NAMES = ["마감 임박", "새로 올라온 공고", "곧 접수 시작", "많이 찾는", "곧 올라올 공고", "새 공공서비스"];
+  var LIST_PICK_NAMES = ["많이 찾는", "곧 올라올 공고", "새 공공서비스"];
   var CHART_PICK_NAMES = ["공고 분야", "공공서비스 분야", "누구를", "어느 지역", "언제 마감", "언제 올라오나"];
   function pickRow(cls, label, names, onPick) {
     var bar = el("div", { className: "home-pick " + cls, role: "group", "aria-label": label });
@@ -3579,8 +3499,8 @@
   }
   function calmMotion() { return window.matchMedia("(prefers-reduced-motion: reduce)").matches; }
   function setupHomePick() {
-    // 목록 카드: .home-grid 셋 + #homeUpcoming 셋(많이 찾는 · 곧 올라올 · 새 공공서비스)
-    var secs = [].slice.call(document.querySelectorAll(".home-grid > section, #homeUpcoming > *"));
+    // 목록 카드: #homeUpcoming 셋(많이 찾는 · 곧 올라올 · 새 공공서비스). 윗줄 셋은 맨 위 '오늘 볼 공고'로 옮겼다(11-19)
+    var secs = [].slice.call(document.querySelectorAll("#homeUpcoming > *"));
     var oldL = $(".home-pick-lists"); if (oldL) oldL.remove();
     if (listPick >= secs.length) listPick = 0;
     var lists = pickRow("home-pick-lists", "목록 고르기", LIST_PICK_NAMES.slice(0, secs.length), function (i) { listPick = i; showList(); });
@@ -3588,7 +3508,7 @@
       secs.forEach(function (s, j) { s.classList.toggle("pick-on", j === listPick); });
       markPick(lists, listPick);
     }
-    $(".home-grid").before(lists);
+    $("#homeUpcoming").before(lists);
     showList();
 
     var box = $("#homeCharts"), cards = [].slice.call(box.querySelectorAll(":scope > .viz-card"));
@@ -3800,9 +3720,7 @@
     $("#homeNat").addEventListener("change", function (e) {
       state.nat = e.target.checked; animScope = "all"; renderHome(); writeHash(false);
     });
-    $("#homeSoonAll").addEventListener("click", function () { goTo({ tab: "open", sort: "deadline" }); });
-    $("#homeStartsAll").addEventListener("click", function () { goTo({ tab: "open", starts: "soon" }); });
-    ["#homeFav", "#homeSoon", "#homeNew", "#homeStarts", "#homePop"].forEach(function (sel) {
+    ["#homeFav", "#homeBoard", "#homePop"].forEach(function (sel) {
       $(sel).addEventListener("click", function (e) {
         var b = e.target.closest(".row[data-id]");
         if (b) goTo({ tab: /^gov24:/.test(b.dataset.id) ? "services" : "open", id: b.dataset.id });
@@ -3812,11 +3730,9 @@
       var b = e.target.closest(".bottom-list .row[data-id]"); // 많이 찾는 지원사업(#homePop)은 아래 목록 처리에서
       if (b) goTo({ tab: /^gov24:/.test(b.dataset.id) ? "services" : "open", id: b.dataset.id });
     });
-    $("#homeNewAll").addEventListener("click", function () { goTo({ tab: "open", nw: true, sort: "posted" }); });
     $("#homeTodayNew").addEventListener("click", function () { goTo({ tab: "open", td: true, sort: "posted" }); });
     $("#homeTodayDue").addEventListener("click", function () { goTo({ tab: todayDueTab, due: today + "~" + today, sort: "deadline" }); });
-    [["#homeSoonMore", "soon", "#homeSoon"], ["#homeNewMore", "fresh", "#homeNew"], ["#homeStartsMore", "starts", "#homeStarts"],
-      ["#homePopMore", "pop", "#homePop"]]
+    [["#homePopMore", "pop", "#homePop"]]
       .forEach(function (m) {
         $(m[0]).addEventListener("click", function () {
           var ul = $(m[2]), prev = homeShown[m[1]], top = ul.scrollTop;
@@ -3977,7 +3893,6 @@
       fontBtn.setAttribute("aria-pressed", String(large));
       fontBtn.querySelector("span").textContent = large ? "글자 보통" : "글자 크게";
       fitTabs(); // 기억해 둔 '글자 크게'로 시작할 때도 탭 줄을 큰 글자 기준으로 다시 맞춘다
-      fitStatLabels();
     }
     try { applyFont(localStorage.getItem("hub-size") === "large"); } catch (e) { applyFont(false); }
     fontBtn.addEventListener("click", function () {
@@ -4021,7 +3936,7 @@
     bindFooter();
     applyView();
     // 웹 글꼴이 오면 가로 막대 이름 칸 폭을 다시 재도록 한 번 더 그린다(움직임은 이 뒤에 시작)
-    fontsReady.then(function () { fitTabs(); fitStatLabels(); if (state.tab === "home") renderCharts(homeLive()); });
+    fontsReady.then(function () { fitTabs(); if (state.tab === "home") renderCharts(homeLive()); });
     if (state.tab === "home") {
       renderHome();
       renderDetail();

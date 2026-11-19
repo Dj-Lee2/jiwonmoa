@@ -139,49 +139,15 @@
     <p class="fav-note">이 기기 브라우저에만 저장됩니다. 상세 화면의 ‘관심 담기’로 담고 빼요.</p>
   </section>
 
-  <section class="home-stats" id="homeStats" aria-label="한눈에 보기">
-    <!-- 자료를 받는 동안 숫자 타일과 같은 크기의 빈 칸으로 자리를 잡아 둔다(app.js renderHome이 바꾼다) -->
-    <div class="stat stat-sk" aria-hidden="true"><span class="stat-num">0</span><span class="stat-label">0</span><span class="stat-of"><span>0</span></span></div>
-    <div class="stat stat-sk" aria-hidden="true"><span class="stat-num">0</span><span class="stat-label">0</span><span class="stat-of"><span>0</span></span></div>
-    <div class="stat stat-sk" aria-hidden="true"><span class="stat-num">0</span><span class="stat-label">0</span><span class="stat-of"><span>0</span></span></div>
-    <div class="stat stat-sk" aria-hidden="true"><span class="stat-num">0</span><span class="stat-label">0</span><span class="stat-of"><span>0</span></span></div>
-    <div class="stat stat-sk" aria-hidden="true"><span class="stat-num">0</span><span class="stat-label">0</span><span class="stat-of"><span>0</span></span></div>
-    <div class="stat stat-sk" aria-hidden="true"><span class="stat-num">0</span><span class="stat-label">0</span><span class="stat-of"><span>0</span></span></div>
-  </section>
+  <!-- 오늘 볼 공고(11-19 B안): 탭 + 날짜별 막대 + 그날 공고. app.js renderBoard가 채운다. 자료를 받는 동안 같은 높이로 자리를 잡아 둔다 -->
+  <section class="home-board" id="homeBoard" aria-labelledby="homeBoardTitle"><div class="bd-sk" aria-hidden="true"></div></section>
 
   <section class="home-block who-card" aria-labelledby="homeWhoTitle">
-    <div class="block-head"><h3 id="homeWhoTitle"><i class="ph ph-user-circle" aria-hidden="true"></i>나에게 맞는 지원 찾기</h3></div>
+    <div class="block-head"><h3 id="homeWhoTitle"><i class="ph ph-user-circle" aria-hidden="true"></i>나에게 맞는 지원 찾기</h3><button type="button" class="more-link me-btn" id="homeMe" aria-haspopup="dialog" aria-expanded="false"><i class="ph ph-user-circle-plus" aria-hidden="true"></i>내 조건 넣기</button></div>
     <div class="chips" id="homeWho"><span class="chip chip-sk" aria-hidden="true">청년<span class="n">000</span></span><span class="chip chip-sk" aria-hidden="true">시니어<span class="n">000</span></span><span class="chip chip-sk" aria-hidden="true">장애인<span class="n">000</span></span><span class="chip chip-sk" aria-hidden="true">임산부·출산<span class="n">000</span></span><span class="chip chip-sk" aria-hidden="true">한부모·다자녀<span class="n">000</span></span><span class="chip chip-sk" aria-hidden="true">구직자<span class="n">000</span></span><span class="chip chip-sk" aria-hidden="true">근로자·직장인<span class="n">000</span></span><span class="chip chip-sk" aria-hidden="true">학생<span class="n">000</span></span><span class="chip chip-sk" aria-hidden="true">보훈대상자<span class="n">000</span></span><span class="chip chip-sk" aria-hidden="true">질병·질환자<span class="n">000</span></span><span class="chip chip-sk" aria-hidden="true">다문화·북한이탈주민<span class="n">000</span></span><span class="chip chip-sk" aria-hidden="true">무주택<span class="n">000</span></span><span class="chip chip-sk" aria-hidden="true">1인가구<span class="n">000</span></span><span class="chip chip-sk" aria-hidden="true">농업인<span class="n">000</span></span><span class="chip chip-sk" aria-hidden="true">소상공인<span class="n">000</span></span><span class="chip chip-sk" aria-hidden="true">중소기업<span class="n">000</span></span><span class="chip chip-sk" aria-hidden="true">창업<span class="n">000</span></span><span class="chip chip-sk" aria-hidden="true">법인·단체<span class="n">000</span></span></div>
   </section>
 
   <section class="home-charts" id="homeCharts" aria-label="현황 그래프"><div class="viz-card viz-sk" aria-hidden="true"></div><div class="viz-card viz-sk" aria-hidden="true"></div></section>
-
-  <div class="home-grid">
-    <section class="home-block" aria-labelledby="homeSoonTitle">
-      <div class="block-head">
-        <h3 id="homeSoonTitle">마감이 가까운 지원사업</h3>
-        <button type="button" class="more-link" id="homeSoonAll">전체 보기<i class="ph ph-arrow-right" aria-hidden="true"></i></button>
-      </div>
-      <ul id="homeSoon" class="results"></ul>
-      <button type="button" class="btn gray more" id="homeSoonMore" hidden></button>
-    </section>
-    <section class="home-block" aria-labelledby="homeNewTitle">
-      <div class="block-head">
-        <h3 id="homeNewTitle">새로 올라온 공고 <span class="head-count" id="homeNewCount"></span></h3>
-        <button type="button" class="more-link" id="homeNewAll">전체 보기<i class="ph ph-arrow-right" aria-hidden="true"></i></button>
-      </div>
-      <ul id="homeNew" class="results"></ul>
-      <button type="button" class="btn gray more" id="homeNewMore" hidden></button>
-    </section>
-    <section class="home-block" aria-labelledby="homeStartsTitle">
-      <div class="block-head">
-        <h3 id="homeStartsTitle">곧 접수가 시작되는 공고 <span class="head-count" id="homeStartsCount"></span></h3>
-        <button type="button" class="more-link" id="homeStartsAll">전체 보기<i class="ph ph-arrow-right" aria-hidden="true"></i></button>
-      </div>
-      <ul id="homeStarts" class="results"></ul>
-      <button type="button" class="btn gray more" id="homeStartsMore" hidden></button>
-    </section>
-  </div>
 
   <!-- 홈 맨 아래 카드 셋: 많이 찾는 지원사업 · 곧 올라올 수 있는 공고 · 새로 생긴 공공서비스.
        많이 찾는 지원사업은 여기 고정, 나머지 둘은 app.js renderCharts가 그 뒤에 넣는다 -->

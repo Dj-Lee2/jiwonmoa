@@ -412,7 +412,7 @@ class SecurityHeaderTest(unittest.TestCase):
         # 디자인 점검(11-08)에서 고친 규칙이 되돌아가지 않게
         app = (ROOT / "site" / "app.js").read_text(encoding="utf-8")
         css = (ROOT / "site" / "style.css").read_text(encoding="utf-8")
-        self.assertIn('}, "orange", withDue.length', app)  # 7일 안에 마감 = 주황(빨강은 D-3·오류)
+        self.assertIn('{ k: "soon", label: "마감 임박", n: soon.length, tone: "orange"', app)  # 7일 안에 마감 = 주황(빨강은 D-3·오류)
         self.assertNotIn("#soonToggle[aria-pressed=\"true\"] { background: var(--urgent)", css)
         self.assertRegex(css, r"\.seg-mini button \{[^}]*white-space: nowrap")  # 알약 단추 글자는 꺾지 않는다
         self.assertIn("function syncTrap", app)  # 화면을 덮는 겹침은 뒤를 inert로
@@ -421,7 +421,12 @@ class SecurityHeaderTest(unittest.TestCase):
         self.assertNotIn('badge("아직 없음"', app)
         self.assertNotIn("i < 42", app)  # 마감 달력은 빈 줄 없이
         self.assertIn("function niceBreaks", app)
-        self.assertIn("weekStrip(soonAll)", app)  # 숫자 줄 아래 이번 주 마감 띠
+        # 맨 위 '오늘 볼 공고'(11-19 B안): 탭 셋 + 날짜별 막대 8칸(오늘~7일 뒤 = '7일 안' 숫자와 합이 맞게) + 그날 목록
+        self.assertIn("renderBoard(live, at);", app)
+        self.assertIn('dayCols(today, SOON_DAYS + 1, "e", soon', app)
+        self.assertNotIn("weekStrip", app)
+        self.assertNotIn('id="homeStats"', (ROOT / "site" / "index.html").read_text(encoding="utf-8"))
+        self.assertIn('id="homeMe"', (ROOT / "site" / "index.html").read_text(encoding="utf-8"))  # 내 조건은 '나에게 맞는 지원 찾기' 머리로
         self.assertNotIn("stat-ticks", app)
         # 기본 글자 120%(본문 약 17px, KRDS 기준), '글자 크게'는 130%(11-19)
         self.assertIn("html { font-size: 120%;", css)

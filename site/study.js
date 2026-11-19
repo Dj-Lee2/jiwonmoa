@@ -6,12 +6,6 @@
 (function () {
   "use strict";
 
-  function statIs(label) {
-    return function (el) {
-      var l = el.querySelector(".stat-label");
-      return !!l && l.textContent.indexOf(label) >= 0;
-    };
-  }
   var HOME = "#tab=home", OPEN = "#tab=open", SVC = "#tab=services";
   var DETAIL = "#tab=open&id=bizinfo%3APBLN_000000000117059";
 
@@ -28,7 +22,7 @@
     { group: "공통", sel: "#studyToggle", name: "공부 모드", code: "#studyToggle · study.js",
       desc: "지금 켜 둔 이 기능입니다(PC에서만 보임). 화면 각 영역의 이름과 하는 일을 보여 줍니다. 아래 검은 띠에서 가리키면/누르면 설명, 이름표 모두, 용어집을 고르고 '끄기'로 끕니다." },
     { group: "공통", sel: "#fontToggle", name: "글자 크게", code: "#fontToggle · applyFont()",
-      desc: "화면 전체 글자를 키웁니다. 글자가 커지면 탭 이름·타일 이름이 칸에 맞게 자동으로 줄어듭니다(fitTabs, fitStatLabels)." },
+      desc: "화면 전체 글자를 키웁니다. 글자가 커지면 탭 이름이 칸에 맞게 자동으로 줄어듭니다(fitTabs)." },
     { group: "공통", big: true, sel: "nav.tabs", name: "탭 줄", code: ".tabs · switchTab()",
       desc: "홈 / 모집 공고 / 공공서비스 세 화면을 오갑니다. 스크롤해도 화면 위에 붙어 있고, 머리의 단추(소리·글자)가 화면 밖으로 나가면 탭 줄 오른쪽으로 내려옵니다. 고른 탭이 젤리처럼 살짝 부풉니다." },
     { group: "공통", sel: "#tab-home", name: "홈 탭", code: "#tab-home",
@@ -83,30 +77,14 @@
       desc: "지역을 골랐을 때만 보입니다. 켜면 그 지역 것 + 전국 누구나 신청할 수 있는 것을 같이 셉니다." },
     { group: "홈", go: HOME, big: true, sel: "#homeFavBlock", name: "관심 담은 지원사업", code: "#homeFavBlock · renderFavs()",
       desc: "상세 화면에서 '관심 담기'를 누른 것이 모입니다(이 기기에만 저장, localStorage hub-fav). 마감이 가까운 순이고, 담은 뒤 마감일이 바뀌면 배지로 알려 줍니다. 담은 게 없으면 숨습니다." },
-    { group: "홈", go: HOME, sel: "#homeStats", name: "숫자 타일 줄", code: "#homeStats · statTile()",
-      desc: "지금 상황을 숫자 6개로 보여 줍니다. 한 상자를 세로줄로 나눈 여섯 칸이고 첫 칸(7일 안에 마감)만 연한 주황입니다. 칸마다 변화 한 줄(이번 주 새로 +N 등). 누르면 가운데 요약 창. 넓은 화면은 한 줄, 중간은 3칸×2줄, 휴대폰은 2칸×3줄." },
-    { group: "홈", go: HOME, sel: ".week-band", name: "이번 주 마감 띠", code: ".week-band · weekStrip()",
-      desc: "오늘부터 7일 동안 날마다 마감하는 지원사업 수입니다. 많을수록 진한 주황, 오늘 칸은 빨간 도장 테두리." },
-    { group: "홈", go: HOME, sel: "#homeStats .stat-delta", name: "타일 변화 한 줄", code: ".stat-delta · statDelta()",
-      desc: "무엇과 비교한 움직임인지 함께 씁니다: 3일 안 마감, 첫 접수 시작일, 이번 주(최근 7일) 새로 들어온 수, 30일 안 새로 생긴 공공서비스." },
-    { group: "홈", go: HOME, big: true, sel: "#homeStats > .stat", test: statIs("7일 안"), name: "타일: 7일 안에 마감", code: "statTile(\"7일 안에 마감\")",
-      desc: "오늘부터 7일 안에 마감하는 접수 중 지원사업 수입니다(모집 공고 + 마감일 있는 공공서비스). 기준은 '마감일 있는 지원사업'(공고 750 + 서비스 151 = 약 900)이라 1,700이 아닙니다. 누르면 두 장 요약." },
-    { group: "홈", go: HOME, big: true, sel: "#homeStats > .stat", test: statIs("접수 예정"), name: "타일: 접수 예정", code: "statTile(\"접수 예정\") · starts=later",
-      desc: "아직 접수 전인 모집 공고 중 8일 뒤부터 시작하는 것입니다. 7일 안에 시작하는 것은 맨 아래 '곧 접수가 시작되는 공고'에 있어서 두 곳에 겹쳐 나오지 않게 뺐습니다." },
-    { group: "홈", go: HOME, big: true, sel: "#homeStats > .stat", test: statIs("예산 소진"), name: "타일: 예산 소진 시까지", code: "statTile(\"예산 소진 시까지\")",
-      desc: "마감일 없이 예산이 다 쓰이면 끝나는 모집 공고입니다. 모집 공고의 거의 절반이 이 방식입니다." },
-    { group: "홈", go: HOME, big: true, sel: "#homeStats > .stat", test: statIs("상시"), name: "타일: 상시 접수", code: "statTile(\"상시 접수\") · st=상시",
-      desc: "마감일 없이 늘 신청을 받는 모집 공고입니다." },
-    { group: "홈", go: HOME, big: true, sel: "#homeStats > .stat", test: statIs("서비스"), name: "타일: 공공서비스", code: "statTile(\"공공서비스\") · META.svc",
-      desc: "보조금24 공공서비스 수입니다. 홈이 무거워지지 않게 build_site.py가 지역별 건수를 미리 세어 둔 값(meta.js)을 씁니다." },
-    { group: "홈", go: HOME, big: true, sel: "#homeStats > .stat", test: statIs("내 조건"), name: "타일: 내 조건에 맞음", code: "meTile() · data/me.js",
-      desc: "나이·소득·성별을 넣으면, 그 조건이 '적혀 있고' 내 조건과 맞는 지원사업 수를 셉니다(조건 없는 사업은 누구나라 빼고 셈). 넣은 값은 이 기기에만 저장. 조건이 없으면 '입력'으로 보이고 누르면 입력 창이 뜹니다." },
-    { group: "홈", go: HOME, sel: ".stat-num", name: "타일의 큰 숫자", code: ".stat-num",
-      desc: "그 타일이 세는 건수입니다." },
-    { group: "홈", go: HOME, sel: ".stat-label", name: "타일 이름", code: ".stat-label · STAT_SHORT",
-      desc: "타일이 무엇을 세는지. 칸이 좁으면 화살표를 숨기고, 그래도 모자라면 '예산 소진'처럼 줄인 이름으로 바뀝니다(화면 읽기는 늘 전체 이름)." },
-    { group: "홈", go: HOME, sel: ".stat-of", name: "타일 기준 줄", code: ".stat-of · OF_SHORT",
-      desc: "'무엇 N건 중 · %'. 큰 숫자가 어떤 전체 가운데 몇 %인지 보여 줍니다. 칸이 모자라면 줄인 이름 → % 숨김 순으로 줄어듭니다." },
+    { group: "홈", go: HOME, big: true, sel: "#homeBoard", name: "오늘 볼 공고", code: "#homeBoard · renderBoard()",
+      desc: "맨 위 판입니다. 탭(마감 임박 · 오늘 새로 · 곧 접수 시작)을 고르면 날짜별 막대 8칸이 나오고, 막대를 누르면 오른쪽(휴대폰은 아래)에 그날 공고가 보입니다. 숫자는 모두 모집 공고 기준입니다." },
+    { group: "홈", go: HOME, sel: ".bd-pills", name: "오늘 볼 공고 탭", code: ".bd-pills · boardTabs()",
+      desc: "마감 임박 = 오늘부터 7일 안 마감(8일), 오늘 새로 = 마지막 수집일에 게시된 공고, 곧 접수 시작 = 7일 안에 신청을 받기 시작하는 공고." },
+    { group: "홈", go: HOME, sel: ".bd-bars", name: "날짜별 막대", code: ".bd-bars · dayCols()",
+      desc: "칸마다 그날 수입니다. 진한 색 = 3일 안(새 공고는 그날), 연한 색 = 그 뒤. 누른 칸은 검은 테두리, 오늘은 빨간 '오늘'." },
+    { group: "홈", go: HOME, sel: "#homeMe", name: "내 조건 단추", code: "#homeMe · renderMeButton()",
+      desc: "나이·소득·성별을 넣으면 조건이 '적혀 있고' 맞는 지원사업을 세어 줍니다(이 기기에만 기억, 목록의 '내 조건'과 같은 값)." },
     { group: "홈", go: HOME, big: true, sel: ".who-card", name: "나에게 맞는 지원 찾기", code: ".who-card · #homeWho",
       desc: "청년·농업인·소상공인 등 20가지 대상 칩입니다. 칩 숫자는 공고 + 공공서비스 합계이고, 누르면 그 대상이 더 많은 쪽 탭 목록으로 갑니다." },
     { group: "홈", go: HOME, sel: ".charts-hint", name: "그래프 안내 줄", code: ".charts-hint",
@@ -137,14 +115,6 @@
       desc: "도넛 조각의 이름과 건수 목록입니다(색만으로 조각을 찾지 않게 건수를 함께 씀). 가리키면 해당 조각이 튀어나오고 가운데에 건수·이름·비율이 나옵니다." },
     { group: "홈", go: HOME, sel: ".viz-sub", name: "카드 부제(설명 한 줄)", code: ".viz-sub",
       desc: "카드 제목 아래 한 줄 설명입니다. 무엇을 기준으로 그렸는지 알려 줍니다." },
-    { group: "홈", go: HOME, sel: ".home-grid", name: "목록 카드 첫 줄", code: ".home-grid · renderHomeLists()",
-      desc: "마감이 가까운 지원사업 · 새로 올라온 공고 · 곧 접수가 시작되는 공고. 처음 5줄, '더 보기'로 10줄씩. 넓은 화면은 5줄 높이 칸 안에서 스크롤." },
-    { group: "홈", go: HOME, big: true, sel: "section:has(> #homeSoon)", name: "마감이 가까운 지원사업", code: "#homeSoon",
-      desc: "접수 중이고 마감일이 있는 모집 공고 + 공공서비스를 마감이 빠른 순으로. 공공서비스 줄에는 초록 '서비스' 표시가 붙습니다." },
-    { group: "홈", go: HOME, big: true, sel: "section:has(> #homeNew)", name: "새로 올라온 공고", code: "#homeNew · postedWithin()",
-      desc: "최근 7일 안에 출처 사이트에 게시된 모집 공고, 새것부터." },
-    { group: "홈", go: HOME, big: true, sel: "section:has(> #homeStarts)", name: "곧 접수가 시작되는 공고", code: "#homeStarts · startsSoon()",
-      desc: "이미 공고가 났고 7일 안에 신청을 받기 시작하는 공고, 시작이 빠른 순." },
     { group: "홈", go: HOME, sel: "#homeUpcoming", name: "맨 아래 카드 줄", code: "#homeUpcoming",
       desc: "많이 찾는 지원사업 · 곧 올라올 수 있는 공고 · 새로 생긴 공공서비스. 넓은 화면에서 세 카드의 목록 시작 높이를 맞춰 두었습니다." },
     { group: "홈", go: HOME, big: true, sel: "#homeUpcoming > .home-block", name: "많이 찾는 지원사업", code: "renderPopular() · META.topServices",
