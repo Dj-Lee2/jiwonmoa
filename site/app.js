@@ -1875,7 +1875,7 @@
     // 탭·숫자 타일의 '모집 공고 N'은 접수 예정까지 센 수 → 제목과 다른 까닭을 부제에서 바로 밝힌다
     var notYet = live.length - canApply;
     $("#homeSub").textContent = NOTICES_MISSING ? "모집 공고 자료를 불러오지 못했습니다. 새로 고침해 주세요."
-      : fmtStamp(at) + " 수집 · " + (notYet ? "접수 예정 " + fmtN(notYet) + "건을 더하면 " + fmtN(live.length) + "건 · " : "") + "공공서비스는 따로 셈";
+      : fmtStamp(at) + " 수집 · " + (notYet ? "접수 예정 " + fmtN(notYet) + "건을 더하면 " + fmtN(live.length) + "건 · " : "") + "공공서비스는 따로 계산";
     document.querySelectorAll("#homePane .sk-only").forEach(function (e) { e.remove(); }); // 첫 화면 자리 잡기(index.html)
     // 오늘 올라온 공고·오늘 마감인 공고: 0건이어도 늘 보인다(형님 지시). 0건이면 회색으로, 눌러도 빈 목록으로 가지 않게 막는다
     var todayN = live.filter(isTodayNew).length;
