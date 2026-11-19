@@ -126,6 +126,14 @@
       </div>
       <button class="btn yellow hero-go" type="submit">찾기</button>
       <label class="check national" hidden><input type="checkbox" id="homeNat" checked> 전국 대상 지원사업 포함</label>
+      <!-- 내 조건으로 좁히기(11-19): 나이·소득·성별. 목록 '조건'의 내 조건과 같은 값(이 기기에만 기억). 넣으면 '찾기'가 맞는 것만 보이고, 오른쪽에 맞는 수 -->
+      <fieldset class="hero-me" id="homeMeRow">
+        <legend class="hero-me-k">내 조건으로 좁히기</legend>
+        <select id="homeMeAge" aria-label="나이"><option value="">나이</option></select>
+        <select id="homeMeInc" aria-label="소득"><option value="">소득</option></select>
+        <select id="homeMeSex" aria-label="성별"><option value="">성별</option><option value="f">여성</option><option value="m">남성</option></select>
+        <button type="button" class="more-link hero-me-n" id="homeMe" aria-haspopup="dialog" aria-expanded="false">넣으면 맞는 지원사업을 세어 드려요</button>
+      </fieldset>
     </form>
   </section>
 
@@ -143,7 +151,7 @@
   <section class="home-board" id="homeBoard" aria-labelledby="homeBoardTitle"><div class="bd-sk" aria-hidden="true"></div></section>
 
   <section class="home-block who-card" aria-labelledby="homeWhoTitle">
-    <div class="block-head"><h3 id="homeWhoTitle"><i class="ph ph-user-circle" aria-hidden="true"></i>나에게 맞는 지원 찾기</h3><button type="button" class="more-link me-btn" id="homeMe" aria-haspopup="dialog" aria-expanded="false"><i class="ph ph-user-circle-plus" aria-hidden="true"></i>내 조건 넣기</button></div>
+    <div class="block-head"><h3 id="homeWhoTitle"><i class="ph ph-user-circle" aria-hidden="true"></i>나에게 맞는 지원 찾기</h3></div>
     <div class="chips" id="homeWho"><span class="chip chip-sk" aria-hidden="true">청년<span class="n">000</span></span><span class="chip chip-sk" aria-hidden="true">시니어<span class="n">000</span></span><span class="chip chip-sk" aria-hidden="true">장애인<span class="n">000</span></span><span class="chip chip-sk" aria-hidden="true">임산부·출산<span class="n">000</span></span><span class="chip chip-sk" aria-hidden="true">한부모·다자녀<span class="n">000</span></span><span class="chip chip-sk" aria-hidden="true">구직자<span class="n">000</span></span><span class="chip chip-sk" aria-hidden="true">근로자·직장인<span class="n">000</span></span><span class="chip chip-sk" aria-hidden="true">학생<span class="n">000</span></span><span class="chip chip-sk" aria-hidden="true">보훈대상자<span class="n">000</span></span><span class="chip chip-sk" aria-hidden="true">질병·질환자<span class="n">000</span></span><span class="chip chip-sk" aria-hidden="true">다문화·북한이탈주민<span class="n">000</span></span><span class="chip chip-sk" aria-hidden="true">무주택<span class="n">000</span></span><span class="chip chip-sk" aria-hidden="true">1인가구<span class="n">000</span></span><span class="chip chip-sk" aria-hidden="true">농업인<span class="n">000</span></span><span class="chip chip-sk" aria-hidden="true">소상공인<span class="n">000</span></span><span class="chip chip-sk" aria-hidden="true">중소기업<span class="n">000</span></span><span class="chip chip-sk" aria-hidden="true">창업<span class="n">000</span></span><span class="chip chip-sk" aria-hidden="true">법인·단체<span class="n">000</span></span></div>
   </section>
 

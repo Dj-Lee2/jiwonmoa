@@ -1644,28 +1644,47 @@
     });
   }
   function meFits(it) { return (it.na || it.ic || it.sx) && fitsMe(it) && inRegion(it); }
-  /* 홈 '나에게 맞는 지원 찾기' 카드 머리 단추(#homeMe): 내 조건이 없으면 '내 조건 넣기', 있으면 맞는 수 → 요약 창 */
+  /* 홈 검색 상자 아래 '내 조건으로 좁히기'(#homeMeRow): 나이·소득·성별 고르기 + 오른쪽 #homeMe.
+   * 조건이 없으면 안내 글(누르면 입력 창), 있으면 '맞는 지원사업 N건' → 요약 창(모집 공고 | 공공서비스).
+   * me.js(공공서비스 조건 색인)는 조건이 있을 때만 읽는다. 값은 목록 '조건'의 내 조건과 같다(state.ag·ic·sx, 이 기기에만 기억) */
   function renderMeButton(live) {
+    $("#homeMeAge").value = state.ag && +state.ag <= 100 ? state.ag : "";
+    $("#homeMeInc").value = state.ic;
+    $("#homeMeSex").value = state.sx;
     var b = $("#homeMe");
     b.onclick = null;
+    b.classList.toggle("has", hasMe());
     if (!hasMe()) {
       b.disabled = false;
-      b.replaceChildren(icon("user-circle-plus"), "내 조건 넣기");
-      b.setAttribute("aria-label", "내 조건 넣기. 나이·소득·성별을 넣으면 맞는 지원사업을 세어 드립니다");
-      b.onclick = function () { openPeek("stat:me", b, meFormSpec, null, "modal"); };
+      b.replaceChildren("넣으면 맞는 지원사업을 세어 드려요");
+      b.removeAttribute("aria-label");
+      b.onclick = function () { $("#homeMeAge").focus(); };
       return;
     }
     if (!meRows) {
       b.disabled = true;
-      b.replaceChildren(icon("user-circle-check"), "내 조건 세는 중");
-      ensureMe().then(function () { renderMeButton(homeLive()); }, function () { b.replaceChildren(icon("user-circle-check"), "내 조건"); });
+      b.replaceChildren("세는 중…");
+      ensureMe().then(function () { renderMeButton(homeLive()); }, function () { b.replaceChildren("세지 못했어요"); });
       return;
     }
-    var nFit = live.filter(meFits), sFit = meRows.filter(meFits);
+    var nFit = live.filter(meFits), sFit = meRows.filter(meFits), n = nFit.length + sFit.length;
     b.disabled = false;
-    b.replaceChildren(icon("user-circle-check"), "내 조건에 맞음 ", el("strong", { text: fmtN(nFit.length + sFit.length) + "건" }), icon("arrow-right"));
-    b.setAttribute("aria-label", "내 조건(" + meLabel() + ")에 맞는 지원사업 " + fmtN(nFit.length + sFit.length) + "건. 누르면 요약을 봅니다");
+    b.replaceChildren("맞는 지원사업 ", el("strong", { text: fmtN(n) + "건" }), icon("arrow-right"));
+    b.setAttribute("aria-label", "내 조건(" + meLabel() + ")에 맞는 지원사업 " + fmtN(n) + "건. 누르면 요약을 봅니다");
     b.onclick = function () { openPeek("stat:me", b, function () { return mePairSpec(nFit, sFit); }, null, "modal"); };
+  }
+  function setupMeRow() {
+    var age = $("#homeMeAge"), inc = $("#homeMeInc"), sex = $("#homeMeSex");
+    for (var v = 0; v <= 100; v++) age.append(el("option", { value: String(v), text: v + "세" }));
+    INCOME_BANDS.forEach(function (bd) { inc.append(el("option", { value: bd.v, text: bd.v === "50" ? bd.label : "중위소득 " + bd.label })); });
+    [[age, "ag"], [inc, "ic"], [sex, "sx"]].forEach(function (p) {
+      p[0].addEventListener("change", function () {
+        state[p[1]] = p[0].value;
+        saveMe();
+        renderMeButton(homeLive());
+        writeHash(false);
+      });
+    });
   }
   /* 내 조건이 있을 때 요약: 모집 공고 | 공공서비스 두 장 + '조건 바꾸기' */
   function mePairSpec(nFit, sFit) {
@@ -3710,9 +3729,10 @@
     });
 
     $("#homeLink").addEventListener("click", function (e) { e.preventDefault(); switchTab("home"); });
+    setupMeRow();
     $("#homeSearch").addEventListener("submit", function (e) {
       e.preventDefault();
-      goTo({ tab: "open", q: $("#homeQ").value.trim() });
+      goTo({ tab: "open", q: $("#homeQ").value.trim(), fit: hasMe() }); // 내 조건을 넣었으면 조건이 적혀 있고 맞는 것만
     });
     $("#homeRegion").addEventListener("change", function (e) {
       state.r = e.target.value; animScope = "all"; renderHome(); writeHash(false);
