@@ -734,15 +734,17 @@
   /* mixed: 공고와 공공서비스가 섞인 목록이면 공공서비스에 초록 '서비스' 표시를 붙인다 */
   function row(item, extra, compact, mixed) {
     var meta = [compact && item.p ? "민간 주관" : null, item.ag, regionText(item)].filter(Boolean).join(" · ");
+    // 민간 주관·신규 배지는 제목 위가 아니라 기관 줄 앞에: 배지 있는 줄만 제목이 28px 내려가 목록 리듬이 들쭉날쭉했다
+    var tags = compact ? null : tagsOf(item);
+    if (tags && !tags.childNodes.length) tags = null;
     var metaLine = extra ? el("span", { className: "row-meta row-line" },
-      meta ? el("span", { className: "row-line-main", text: meta }) : null,
+      meta ? el("span", { className: "row-line-main" }, tags, meta) : tags,
       el("span", { className: "row-line-extra" + (meta ? " sep" : ""), text: extra }))
-      : meta ? el("span", { className: "row-meta", text: meta }) : null;
+      : meta || tags ? el("span", { className: "row-meta" }, tags, meta) : null;
     var sideDate = dateLine(item);
     var hit = el("button", { className: "row", type: "button", dataset: { id: item.id },
       "aria-current": state.id === item.id ? "true" : null },
       el("span", { className: "row-main" },
-        compact ? null : tagsOf(item),
         el("span", { className: "row-title" }, item.t, el("i", { className: "ph ph-arrow-right row-arrow", "aria-hidden": "true" })),
         metaLine,
         // 날짜가 없는 사업 중 '매년 1월'처럼 기간 문구가 도움이 되는 경우만 한 줄 더 보여 준다
@@ -1964,7 +1966,7 @@
     fillList(box, items.slice(0, homeShown[key]).map(function (n) { return makeRow(n); }), emptyText);
     var rest = items.length - homeShown[key];
     moreBtn.hidden = rest <= 0;
-    moreBtn.textContent = "더 보기 (" + fmtN(rest) + "건 더)";
+    moreBtn.replaceChildren(fmtN(Math.min(rest, HOME_STEP)) + "건 더 보기", icon("caret-down")); // 남은 수는 머리 '전체 보기'·제목 건수에
     fitListHeight(box, items.length > HOME_FIRST, WIDE_LISTS);
   }
 
@@ -3457,7 +3459,7 @@
     fillList(list, items.slice(0, upcomingShown).map(upcomingRow), "해당하는 공고가 없습니다.");
     var foot = null;
     if (items.length > upcomingShown) {
-      var more = el("button", { type: "button", className: "btn gray more", text: "더 보기 (" + fmtN(items.length - upcomingShown) + "건 더)" });
+      var more = el("button", { type: "button", className: "btn gray more" }, fmtN(Math.min(items.length - upcomingShown, HOME_STEP)) + "건 더 보기", icon("caret-down"));
       more.addEventListener("click", function () {
         var prev = upcomingShown, top = list.scrollTop;
         upcomingShown += HOME_STEP;
@@ -3483,7 +3485,7 @@
     fillList(list, items.slice(0, bottomShown[key]).map(makeRow), emptyText);
     var foot = null;
     if (items.length > bottomShown[key]) {
-      var more = el("button", { type: "button", className: "btn gray more", text: "더 보기 (" + fmtN(items.length - bottomShown[key]) + "건 더)" });
+      var more = el("button", { type: "button", className: "btn gray more" }, fmtN(Math.min(items.length - bottomShown[key], HOME_STEP)) + "건 더 보기", icon("caret-down"));
       more.addEventListener("click", function () {
         var prev = bottomShown[key], top = list.scrollTop;
         bottomShown[key] += HOME_STEP;

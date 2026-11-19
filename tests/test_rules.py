@@ -423,6 +423,11 @@ class SecurityHeaderTest(unittest.TestCase):
         self.assertIn("function niceBreaks", app)
         self.assertIn("weekStrip(soonAll)", app)  # 숫자 줄 아래 이번 주 마감 띠
         self.assertNotIn("stat-ticks", app)
+        # 글자 크기 단계(11-19): 15·17·18px 계열(.9375·1.0625·1.125rem)은 글자에 쓰지 않는다(아이콘 .ph 크기는 예외)
+        import re as _re
+        for line in css.splitlines():
+            if _re.search(r"font-size: *(\.9375rem|1\.0625rem|1\.125rem)", line):
+                self.assertTrue(".ph" in line or ".peek-close" in line, line[:80])  # 아이콘·아이콘 단추만
         self.assertIn("function groupSameNotices", app)  # 같은 공고 두 줄 → 하나
         html = (ROOT / "site" / "index.html").read_text(encoding="utf-8")
         self.assertIn("<noscript>", html)
