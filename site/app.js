@@ -1701,7 +1701,7 @@
       closePeek(false, true);
       openPeek("stat:me-edit", $("#homeMe"), meFormSpec, null, "modal");
     });
-    return { title: regionPrefix() + "내 조건에 맞는 지원사업", sub: meLabel() + " · 나이·소득·성별 조건이 적혀 있고 맞는 것(조건 없는 사업은 빼고 셈)",
+    return { title: regionPrefix() + "내 조건에 맞는 지원사업", sub: meLabel() + " · 나이·소득·성별 조건이 적혀 있고 맞는 것 · 조건 없는 사업 제외",
       cards: [statCard(nFit, "모집 공고", false, function () { goTo({ tab: "open", fit: true }); }, "나이 조건이 맞는 모집 공고가 없습니다."), svcCard],
       foot: [change] };
   }
@@ -3343,7 +3343,7 @@
     }
     // 제목은 두 보기에 같게 둔다(더 긴 제목이 좁은 화면에서 두 줄이 되면 카드 높이가 바뀐다)
     var card = vizCard("공공서비스는 무엇을 지원하나요?",
-      byCat ? "공공서비스 기준 · 분야별" : "공공서비스 기준 · 지원 방식별(여러 방식이면 겹쳐 셈)", draw(), null,
+      byCat ? "공공서비스 기준 · 분야별" : "공공서비스 기준 · 지원 방식별(여러 방식이면 중복 포함)", draw(), null,
       segToggle("svc", "공공서비스 나누는 기준", [{ value: "cat", label: "분야" }, { value: "sp", label: "지원 방식" }], svcKind,
         function (v) { svcKind = v; }));
     return card;
