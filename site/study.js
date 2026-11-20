@@ -84,7 +84,7 @@
     { group: "홈", go: HOME, sel: ".bd-bars", name: "날짜별 막대", code: ".bd-bars · dayCols()",
       desc: "칸마다 그날 수입니다. 진한 색 = 3일 안(새 공고는 그날), 연한 색 = 그 뒤. 누른 칸은 검은 테두리, 오늘은 빨간 '오늘'." },
     { group: "홈", go: HOME, sel: "#homeMeRow", name: "내 조건으로 찾기", code: "#homeMeRow · setupMeRow() · renderMeButton()",
-      desc: "검색 상자 아래 나이·소득·성별입니다. 넣으면 오른쪽에 조건이 '적혀 있고' 맞는 지원사업 수가 나오고(누르면 요약 창), '찾기'는 맞는 것만 보여 줍니다. 이 기기에만 기억하고 목록의 '내 조건'과 같은 값입니다." },
+      desc: "검색 상자 아래 나이(숫자 입력)·소득(펼침 목록)·성별(두 칸 단추)입니다. 넣으면 오른쪽에 조건이 '적혀 있고' 맞는 지원사업 수가 나오고(누르면 요약 창), '찾기'는 맞는 것만 보여 줍니다. 이 기기에만 기억하고 목록의 '내 조건'과 같은 값입니다." },
     { group: "홈", go: HOME, big: true, sel: ".who-card", name: "나에게 맞는 지원 찾기", code: ".who-card · #homeWho",
       desc: "청년·농업인·소상공인 등 20가지 대상 칩입니다. 칩 숫자는 공고 + 공공서비스 합계이고, 누르면 그 대상이 더 많은 쪽 탭 목록으로 갑니다." },
     { group: "홈", go: HOME, sel: ".charts-hint", name: "그래프 안내 줄", code: ".charts-hint",

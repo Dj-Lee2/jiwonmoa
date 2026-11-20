@@ -428,6 +428,10 @@ class SecurityHeaderTest(unittest.TestCase):
         self.assertNotIn('id="homeStats"', (ROOT / "site" / "index.html").read_text(encoding="utf-8"))
         self.assertIn('id="homeMeRow"', (ROOT / "site" / "index.html").read_text(encoding="utf-8"))  # 내 조건은 검색 상자 아래 '내 조건으로 찾기'로
         self.assertIn("fit: hasMe()", app)  # 내 조건을 넣고 '찾기' = 맞는 것만
+        html = (ROOT / "site" / "index.html").read_text(encoding="utf-8")
+        self.assertIn('<input id="homeMeAge" type="text" inputmode="numeric"', html)  # 나이 = 숫자 입력
+        self.assertIn('id="homeMeIncList" role="listbox"', html)  # 소득 = 사이트 모양 펼침 목록(기기 기본 고르기 창 아님)
+        self.assertNotIn('<select id="homeMe', html)
         self.assertNotIn("stat-ticks", app)
         # 기본 글자 120%(본문 약 17px, KRDS 기준), '글자 크게'는 130%(11-19)
         self.assertIn("html { font-size: 120%;", css)

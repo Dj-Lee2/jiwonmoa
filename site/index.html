@@ -129,9 +129,12 @@
       <!-- 내 조건으로 찾기(11-19): 나이·소득·성별. 목록 '조건'의 내 조건과 같은 값(이 기기에만 기억). 넣으면 '찾기'가 맞는 것만 보이고, 오른쪽에 맞는 수 -->
       <fieldset class="hero-me" id="homeMeRow">
         <legend class="hero-me-k">내 조건으로 찾기</legend>
-        <select id="homeMeAge" aria-label="나이"><option value="">나이</option></select>
-        <select id="homeMeInc" aria-label="소득"><option value="">소득</option></select>
-        <select id="homeMeSex" aria-label="성별"><option value="">성별</option><option value="f">여성</option><option value="m">남성</option></select>
+        <label class="hero-age"><span class="sr-only">나이(만 나이, 숫자만)</span><input id="homeMeAge" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="3" placeholder="나이" autocomplete="off"><em aria-hidden="true">세</em></label>
+        <div class="pick" id="homeMeIncPick">
+          <button type="button" class="pick-btn" id="homeMeInc" aria-haspopup="listbox" aria-expanded="false" aria-controls="homeMeIncList"><span class="pick-v">소득</span></button>
+          <ul class="pick-list" id="homeMeIncList" role="listbox" aria-label="소득(중위소득 기준)" tabindex="-1" hidden></ul>
+        </div>
+        <div class="hero-sex" id="homeMeSex" role="group" aria-label="성별"><button type="button" data-sx="f" aria-pressed="false">여성</button><button type="button" data-sx="m" aria-pressed="false">남성</button></div>
         <button type="button" class="more-link hero-me-n" id="homeMe" aria-haspopup="dialog" aria-expanded="false">나에게 맞는 지원사업만 찾아 드려요</button>
       </fieldset>
     </form>

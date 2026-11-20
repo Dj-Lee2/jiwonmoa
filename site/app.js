@@ -1647,10 +1647,18 @@
   /* 홈 검색 상자 아래 '내 조건으로 찾기'(#homeMeRow): 나이·소득·성별 고르기 + 오른쪽 #homeMe.
    * 조건이 없으면 안내 글(누르면 입력 창), 있으면 '맞는 지원사업 N건' → 요약 창(모집 공고 | 공공서비스).
    * me.js(공공서비스 조건 색인)는 조건이 있을 때만 읽는다. 값은 목록 '조건'의 내 조건과 같다(state.ag·ic·sx, 이 기기에만 기억) */
+  function incLabel(v) {
+    var bd = INCOME_BANDS.filter(function (b) { return b.v === v; })[0];
+    return bd ? (bd.v === "50" ? bd.label : "중위소득 " + bd.label) : "";
+  }
   function renderMeButton(live) {
-    $("#homeMeAge").value = state.ag && +state.ag <= 100 ? state.ag : "";
-    $("#homeMeInc").value = state.ic;
-    $("#homeMeSex").value = state.sx;
+    var ageIn = $("#homeMeAge");
+    if (document.activeElement !== ageIn) ageIn.value = state.ag;
+    var ib = $("#homeMeInc");
+    ib.querySelector(".pick-v").textContent = state.ic ? incLabel(state.ic) : "소득";
+    ib.classList.toggle("set", !!state.ic);
+    ib.setAttribute("aria-label", "소득: " + (state.ic ? incLabel(state.ic) : "고르지 않음"));
+    document.querySelectorAll("#homeMeSex button").forEach(function (x) { x.setAttribute("aria-pressed", String(x.dataset.sx === state.sx)); });
     var b = $("#homeMe");
     b.onclick = null;
     b.classList.toggle("has", hasMe());
@@ -1658,7 +1666,7 @@
       b.disabled = false;
       b.replaceChildren("나에게 맞는 지원사업만 찾아 드려요");
       b.removeAttribute("aria-label");
-      b.onclick = function () { $("#homeMeAge").focus(); };
+      b.onclick = function () { ageIn.focus(); };
       return;
     }
     if (!meRows) {
@@ -1673,18 +1681,57 @@
     b.setAttribute("aria-label", "내 조건(" + meLabel() + ")에 맞는 지원사업 " + fmtN(n) + "건. 누르면 요약을 봅니다");
     b.onclick = function () { openPeek("stat:me", b, function () { return mePairSpec(nFit, sFit); }, null, "modal"); };
   }
+  function meChanged() { saveMe(); renderMeButton(homeLive()); writeHash(false); }
+  /* 홈 '내 조건으로 찾기': 나이 = 숫자 입력(만 나이, 0~120), 소득 = 사이트 모양 펼침 목록(listbox), 성별 = 두 칸 단추(다시 누르면 해제) */
   function setupMeRow() {
-    var age = $("#homeMeAge"), inc = $("#homeMeInc"), sex = $("#homeMeSex");
-    for (var v = 0; v <= 100; v++) age.append(el("option", { value: String(v), text: v + "세" }));
-    INCOME_BANDS.forEach(function (bd) { inc.append(el("option", { value: bd.v, text: bd.v === "50" ? bd.label : "중위소득 " + bd.label })); });
-    [[age, "ag"], [inc, "ic"], [sex, "sx"]].forEach(function (p) {
-      p[0].addEventListener("change", function () {
-        state[p[1]] = p[0].value;
-        saveMe();
-        renderMeButton(homeLive());
-        writeHash(false);
-      });
+    var age = $("#homeMeAge"), timer = null;
+    function commitAge() {
+      var v = age.value.replace(/\D/g, "").slice(0, 3);
+      var next = v && +v <= 120 ? String(+v) : "";
+      if (next !== state.ag) { state.ag = next; meChanged(); }
+    }
+    age.addEventListener("input", function () {
+      var clean = age.value.replace(/\D/g, "").slice(0, 3);
+      if (clean !== age.value) age.value = clean;
+      clearTimeout(timer); timer = setTimeout(commitAge, 350);
     });
+    age.addEventListener("blur", function () { clearTimeout(timer); commitAge(); if (state.ag) age.value = state.ag; });
+    age.addEventListener("keydown", function (e) { if (e.key === "Enter") { clearTimeout(timer); commitAge(); } }); // Enter는 폼 '찾기'로 이어진다
+
+    document.querySelectorAll("#homeMeSex button").forEach(function (x) {
+      x.addEventListener("click", function () { state.sx = state.sx === x.dataset.sx ? "" : x.dataset.sx; meChanged(); });
+    });
+
+    // 소득: 단추를 누르면 아래로 목록이 펼쳐진다. 화살표·Home·End로 옮기고 Enter·Space로 고름, Esc·바깥 누름·Tab으로 닫음
+    var btn = $("#homeMeInc"), list = $("#homeMeIncList"), pick = $("#homeMeIncPick");
+    var opts = [{ v: "", label: "모름·상관없음" }].concat(INCOME_BANDS.map(function (bd) { return { v: bd.v, label: incLabel(bd.v) }; }));
+    opts.forEach(function (o, i) {
+      list.append(el("li", { role: "option", id: "homeMeInc-" + i, tabindex: "-1", dataset: { v: o.v } }, el("span", { text: o.label }), icon("check")));
+    });
+    var items = [].slice.call(list.children);
+    function mark() { items.forEach(function (li) { li.setAttribute("aria-selected", String(li.dataset.v === state.ic)); }); }
+    function open() {
+      mark();
+      list.hidden = false; btn.setAttribute("aria-expanded", "true");
+      var cur = items.filter(function (li) { return li.dataset.v === state.ic; })[0] || items[0];
+      cur.focus();
+    }
+    function close(back) { if (list.hidden) return; list.hidden = true; btn.setAttribute("aria-expanded", "false"); if (back) btn.focus(); }
+    function choose(li) { state.ic = li.dataset.v; close(true); meChanged(); }
+    btn.addEventListener("click", function () { if (list.hidden) open(); else close(true); });
+    btn.addEventListener("keydown", function (e) { if (e.key === "ArrowDown" || e.key === "ArrowUp") { e.preventDefault(); open(); } });
+    list.addEventListener("click", function (e) { var li = e.target.closest("[role=option]"); if (li) choose(li); });
+    list.addEventListener("keydown", function (e) {
+      var i = items.indexOf(document.activeElement), n = items.length;
+      if (e.key === "ArrowDown") { e.preventDefault(); items[Math.min(n - 1, i + 1)].focus(); }
+      else if (e.key === "ArrowUp") { e.preventDefault(); items[Math.max(0, i - 1)].focus(); }
+      else if (e.key === "Home") { e.preventDefault(); items[0].focus(); }
+      else if (e.key === "End") { e.preventDefault(); items[n - 1].focus(); }
+      else if (e.key === "Enter" || e.key === " ") { e.preventDefault(); if (i >= 0) choose(items[i]); }
+      else if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); close(true); }
+      else if (e.key === "Tab") close(false);
+    });
+    document.addEventListener("pointerdown", function (e) { if (!pick.contains(e.target)) close(false); });
   }
   /* 내 조건이 있을 때 요약: 모집 공고 | 공공서비스 두 장 + '조건 바꾸기' */
   function mePairSpec(nFit, sFit) {

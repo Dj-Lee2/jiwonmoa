@@ -389,16 +389,49 @@ select { appearance: none; background-image: linear-gradient(45deg, transparent 
 .hero-search { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px 16px; align-items: end;
   padding: 24px; border-radius: 20px; background: var(--canvas); box-shadow: inset 0 0 0 1px var(--line); }
 /* 내 조건으로 찾기: 이름 · 나이 · 소득 · 성별 · 맞는 수(넓은 화면 한 줄) */
-.hero-me { grid-column: 1 / -1; display: grid; grid-template-columns: auto minmax(0, 1fr) minmax(0, 1.4fr) minmax(0, 1fr) auto; align-items: center; gap: 12px; margin: 4px 0 0; padding: 0; border: 0; min-width: 0; }
+.hero-me { grid-column: 1 / -1; display: grid; grid-template-columns: auto 8rem minmax(0, 1fr) 9rem auto; align-items: center; gap: 12px; margin: 4px 0 0; padding: 0; border: 0; min-width: 0; }
 .hero-me-k { float: left; padding: 0; margin: 0; font-size: .875rem; font-weight: 600; color: var(--fg-strong); white-space: nowrap; }
-.hero-me select { min-height: 44px; font-size: .875rem; }
-.hero-me select:has(option[value=""]:checked) { color: var(--muted); }
+/* 나이: 숫자만 넣는 칸(뒤에 '세') */
+.hero-age { position: relative; display: block; min-width: 0; }
+.hero-age input { width: 100%; min-height: 44px; padding: 0 40px 0 16px; border: 0; border-radius: 12px; background: var(--surface); color: var(--fg-strong);
+  font-size: .875rem; font-variant-numeric: tabular-nums; }
+.hero-age input::placeholder { color: var(--muted); opacity: 1; }
+.hero-age input:focus-visible { outline: none; box-shadow: inset 0 0 0 2px var(--fg-strong); }
+.hero-age em { position: absolute; right: 16px; top: 50%; translate: 0 -50%; font-style: normal; font-size: .875rem; color: var(--muted); pointer-events: none; }
+.hero-age input:placeholder-shown + em { display: none; }
+/* 소득: 사이트 모양 펼침 목록(기기 기본 고르기 창 대신). 고른 것은 굵게 + 체크 */
+.pick { position: relative; min-width: 0; }
+.pick-btn { display: flex; align-items: center; width: 100%; min-height: 44px; padding: 0 40px 0 16px; border: 0; border-radius: 12px; background: var(--surface); color: var(--muted);
+  font-size: .875rem; text-align: left; cursor: pointer;
+  background-image: linear-gradient(45deg, transparent 50%, currentColor 50%), linear-gradient(135deg, currentColor 50%, transparent 50%);
+  background-position: calc(100% - 22px) 50%, calc(100% - 17px) 50%; background-size: 5px 5px; background-repeat: no-repeat; }
+.pick-btn.set { color: var(--fg-strong); }
+.pick-btn[aria-expanded="true"] { box-shadow: inset 0 0 0 2px var(--fg-strong); }
+.pick-v { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pick-list { position: absolute; top: calc(100% + 6px); left: 0; z-index: 20; min-width: 100%; width: max-content; max-width: min(320px, calc(100vw - 32px));
+  margin: 0; padding: 6px; list-style: none; border-radius: 16px; background: var(--canvas); box-shadow: var(--shadow-panel); outline: none; }
+.pick-list[hidden] { display: none; }
+.pick-list [role="option"] { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 44px; padding: 0 12px; border-radius: 10px;
+  font-size: .875rem; color: var(--fg); cursor: pointer; outline: none; }
+.pick-list [role="option"]:focus { background: var(--surface-hover); }
+.pick-list [role="option"]:focus-visible { box-shadow: inset 0 0 0 2px var(--fg-strong); }
+@media (hover: hover) { .pick-list [role="option"]:hover { background: var(--surface-hover); } }
+.pick-list [role="option"] .ph { visibility: hidden; font-size: 1rem; }
+.pick-list [role="option"][aria-selected="true"] { font-weight: 600; color: var(--fg-strong); }
+.pick-list [role="option"][aria-selected="true"] .ph { visibility: visible; }
+/* 펼친 목록이 아래 판·카드 위로 오게(머리 칸들은 등장 움직임 때문에 각자 층을 만든다) */
+.home-hero:has(.pick-list:not([hidden])), .hero-search:has(.pick-list:not([hidden])) { position: relative; z-index: 5; }
+/* 성별: 두 칸 단추. 고른 칸 = 검정(색 규칙: 선택), 다시 누르면 해제 */
+.hero-sex { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; min-height: 44px; padding: 4px; border-radius: 12px; background: var(--surface); }
+.hero-sex button { min-height: 36px; padding: 0 8px; border: 0; border-radius: 9px; background: transparent; color: var(--fg); font-size: .875rem; font-weight: 600; cursor: pointer; }
+.hero-sex button[aria-pressed="true"] { background: var(--dark); color: var(--on-dark); }
+@media (hover: hover) { .hero-sex button[aria-pressed="false"]:hover { background: var(--surface-hover); } }
 .hero-me-n { justify-self: end; font-size: .8125rem; font-weight: 400; color: var(--muted); white-space: nowrap; }
 .hero-me-n.has { font-weight: 600; color: var(--fg-strong); }
 .hero-me-n strong { font-weight: 600; font-variant-numeric: tabular-nums; }
 .hero-me-n:disabled { cursor: default; }
-@media (max-width: 1179px) { /* 한 줄에 다 넣으면 소득 칸에 '중위소득 101~200%'가 안 들어감 → 이름 위·맞는 수 아래 */
-  .hero-me { grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr) minmax(0, 1fr); gap: 8px; }
+@media (max-width: 1179px) { /* 이름 위 · 나이 | 소득 | 성별 · 맞는 수 아래 */
+  .hero-me { grid-template-columns: 8rem minmax(0, 1fr) 9rem; gap: 8px; }
   .hero-me-k { grid-column: 1 / -1; }
   .hero-me-n { grid-column: 1 / -1; justify-self: start; white-space: normal; }
 }
@@ -406,10 +439,15 @@ select { appearance: none; background-image: linear-gradient(45deg, transparent 
 @media (max-width: 767px) {
   /* 휴대폰·좁은 태블릿: 나이 · 성별 한 줄, 소득(글이 긴 쪽)은 아래 한 줄 전체 */
   .hero-me { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  #homeMeInc { grid-column: 1 / -1; order: 1; }
+  .pick { grid-column: 1 / -1; order: 1; }
   .hero-me-n { order: 2; }
+  /* 손가락 누름 칸 44px: 성별 두 칸을 따로 */
+  .hero-sex { padding: 0; gap: 8px; background: none; }
+  .hero-sex button { min-height: 44px; border-radius: 12px; background: var(--surface); }
+  .hero-age input, .pick-btn, .hero-sex button, .pick-list [role="option"] { font-size: 1rem; } /* iOS: 16px 미만 입력칸은 누르면 확대됨 */
+  .pick-list { width: 100%; max-width: none; }
 }
-@media (max-width: 639px) { .hero-search { padding: 16px; } .hero-me select { padding: 0 28px 0 12px; background-position: calc(100% - 16px) 50%, calc(100% - 11px) 50%; font-size: 1rem; } }
+@media (max-width: 639px) { .hero-search { padding: 16px; } }
 .hero-search .field { margin: 0; min-width: 0; }
 .hero-go { min-height: 48px; padding: 0 36px; font-size: 1rem; }
 
