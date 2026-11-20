@@ -1701,7 +1701,7 @@
       closePeek(false, true);
       openPeek("stat:me-edit", $("#homeMe"), meFormSpec, null, "modal");
     });
-    return { title: regionPrefix() + "내 조건에 맞는 지원사업", sub: meLabel() + " · 나이·소득·성별 조건이 적혀 있고 맞는 것 · 조건 없는 사업 제외",
+    return { title: regionPrefix() + "내 조건에 맞는 지원사업", sub: meLabel() + " 기준 · 나이·소득·성별 조건이 있는 사업 중 나에게 맞는 것만",
       cards: [statCard(nFit, "모집 공고", false, function () { goTo({ tab: "open", fit: true }); }, "나이 조건이 맞는 모집 공고가 없습니다."), svcCard],
       foot: [change] };
   }
