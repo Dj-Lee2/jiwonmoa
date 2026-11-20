@@ -1644,7 +1644,7 @@
     });
   }
   function meFits(it) { return (it.na || it.ic || it.sx) && fitsMe(it) && inRegion(it); }
-  /* 홈 검색 상자 아래 '내 조건으로 좁히기'(#homeMeRow): 나이·소득·성별 고르기 + 오른쪽 #homeMe.
+  /* 홈 검색 상자 아래 '내 조건으로 찾기'(#homeMeRow): 나이·소득·성별 고르기 + 오른쪽 #homeMe.
    * 조건이 없으면 안내 글(누르면 입력 창), 있으면 '맞는 지원사업 N건' → 요약 창(모집 공고 | 공공서비스).
    * me.js(공공서비스 조건 색인)는 조건이 있을 때만 읽는다. 값은 목록 '조건'의 내 조건과 같다(state.ag·ic·sx, 이 기기에만 기억) */
   function renderMeButton(live) {
@@ -1656,7 +1656,7 @@
     b.classList.toggle("has", hasMe());
     if (!hasMe()) {
       b.disabled = false;
-      b.replaceChildren("넣으면 맞는 지원사업을 세어 드려요");
+      b.replaceChildren("나에게 맞는 지원사업만 찾아 드려요");
       b.removeAttribute("aria-label");
       b.onclick = function () { $("#homeMeAge").focus(); };
       return;

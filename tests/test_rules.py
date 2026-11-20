@@ -426,7 +426,7 @@ class SecurityHeaderTest(unittest.TestCase):
         self.assertIn('dayCols(today, SOON_DAYS + 1, "e", soon', app)
         self.assertNotIn("weekStrip", app)
         self.assertNotIn('id="homeStats"', (ROOT / "site" / "index.html").read_text(encoding="utf-8"))
-        self.assertIn('id="homeMeRow"', (ROOT / "site" / "index.html").read_text(encoding="utf-8"))  # 내 조건은 검색 상자 아래 '내 조건으로 좁히기'로
+        self.assertIn('id="homeMeRow"', (ROOT / "site" / "index.html").read_text(encoding="utf-8"))  # 내 조건은 검색 상자 아래 '내 조건으로 찾기'로
         self.assertIn("fit: hasMe()", app)  # 내 조건을 넣고 '찾기' = 맞는 것만
         self.assertNotIn("stat-ticks", app)
         # 기본 글자 120%(본문 약 17px, KRDS 기준), '글자 크게'는 130%(11-19)
