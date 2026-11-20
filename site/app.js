@@ -3058,11 +3058,11 @@
       var regionBtn = { label: state.r === name ? "지역 선택 풀기" : "홈 화면을 " + name + " 기준으로 보기", go: function () { pick(name); } };
       openPeek("map:" + mapKind + ":" + name, node, function () {
         if (mapKind === "s") {
-          return servicePeek("all", { title: name + " 한정 공공서비스", sub: "전국 대상 서비스는 빼고 셈", n: counts[name] || 0,
+          return servicePeek("all", { title: name + " 한정 공공서비스", sub: "전국 대상 서비스 제외", n: counts[name] || 0,
             region: name, more: { r: name, nat: false }, more2: regionBtn });
         }
         var items = NOTICES.filter(function (n) { return statusOf(n) !== "마감" && (n.rg || []).indexOf(name) >= 0 && (n.rg || [])[0] !== "전국"; });
-        var spec = noticePeek(items, name + " 한정 모집 공고", "전국 대상 공고는 빼고 셈",
+        var spec = noticePeek(items, name + " 한정 모집 공고", "전국 대상 공고 제외",
           { label: fmtN(items.length) + "건 모두 보기", go: function () { goTo({ tab: "open", r: name, nat: false }); } }, undefined, undefined, "rg");
         spec.more2 = regionBtn;
         return spec;
