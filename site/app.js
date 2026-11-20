@@ -1833,7 +1833,7 @@
     var tabs = boardTabs(live), cur = tabs.filter(function (t) { return t.k === boardTab; })[0] || tabs[0];
     var box = $("#homeBoard");
     var head = el("div", { className: "bd-head" }, el("h2", { id: "homeBoardTitle", text: "오늘 볼 공고" }),
-      el("p", { className: "bd-sub", text: "숫자는 모두 모집 공고 기준이에요 · " + fmtStamp(at) + " 수집" }));
+      el("p", { className: "bd-sub", text: "숫자는 모두 모집 공고 기준이에요" })); // 수집 시각은 맨 위 부제(#homeSub) 한 곳에만
     var tabBar = el("div", { className: "bd-pills", role: "group", "aria-label": "볼 공고 고르기" });
     tabs.forEach(function (t) {
       var b = el("button", { type: "button", className: "bd-pill tone-" + t.tone, "aria-pressed": String(t === cur) },
@@ -1872,10 +1872,8 @@
     var canApply = live.filter(function (n) { return statusOf(n) !== "접수 예정"; }).length;
     $("#homeTitle").replaceChildren((state.r ? state.r + "에서 " : "") + "지금 신청할 수 있는 모집 공고 ",
       el("strong", { text: fmtN(canApply) }), "건");
-    // 탭·숫자 타일의 '모집 공고 N'은 접수 예정까지 센 수 → 제목과 다른 까닭을 부제에서 바로 밝힌다
-    var notYet = live.length - canApply;
-    $("#homeSub").textContent = NOTICES_MISSING ? "모집 공고 자료를 불러오지 못했습니다. 새로 고침해 주세요."
-      : fmtStamp(at) + " 수집 · " + (notYet ? "접수 예정 " + fmtN(notYet) + "건을 더하면 " + fmtN(live.length) + "건 · " : "") + "공공서비스는 따로 계산";
+    // 부제는 수집 시각만(11-20 형님): 접수 예정·공공서비스 설명은 숫자 타일이 없어진 뒤 헷갈리기만 해서 뺐다
+    $("#homeSub").textContent = NOTICES_MISSING ? "모집 공고 자료를 불러오지 못했습니다. 새로 고침해 주세요." : fmtStamp(at) + " 수집";
     document.querySelectorAll("#homePane .sk-only").forEach(function (e) { e.remove(); }); // 첫 화면 자리 잡기(index.html)
     // 오늘 올라온 공고·오늘 마감인 공고: 0건이어도 늘 보인다(형님 지시). 0건이면 회색으로, 눌러도 빈 목록으로 가지 않게 막는다
     var todayN = live.filter(isTodayNew).length;
