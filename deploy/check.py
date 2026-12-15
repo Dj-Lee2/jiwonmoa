@@ -194,19 +194,23 @@ def prepare():
 
 
 def publish(now, result):
-    """status·README만 커밋해 GitLab → GitHub 순서로 올린다. 실패하면 알림 문장을 돌려준다."""
+    """status·README만 커밋해 GitLab → GitHub 순서로 올린다(GitLab이 닫힌 동안은 GitHub만, GOV_PAUSED). 실패하면 알림 문장을 돌려준다."""
     paths = ["status/checks.md", "README.md"]
     git("add", "--", *paths)
     msg = f"점검 {now.month}.{now.day} {now:%H:%M}: {result}"
     c = git("commit", "-q", "-m", msg, "--", *paths, check=False)
     if c.returncode != 0:
         return f"점검 기록 커밋 실패: {(c.stderr or c.stdout).strip()[:160]}"
-    for remote in ("gov", "origin"):
+    for remote in ("origin",) if GOV_PAUSED else ("gov", "origin"):
         err = push(remote)
         if err:
             return f"점검 기록을 {('GitLab' if remote == 'gov' else 'GitHub')}에 올리지 못함({PUSH_TRIES}번 시도): {err}"
     return ""
 
+
+# 공공 GitLab(gov)은 11-12부터 점검으로 닫혀 있다(재개 일정 미정). 닫힌 동안은 GitHub에만 올린다(12-15 형님).
+# 다시 열리면 False로 돌리고 `git push gov main` 한 번으로 밀린 커밋을 올린다.
+GOV_PAUSED = True
 
 # 공공 GitLab은 가끔 접속을 중간에 끊는다(11-10·11-11 'gnutls_handshake() failed' → 다음 시도는 됨).
 # 한 번 실패로 바로 알리지 않고 PUSH_WAIT초 쉬며 PUSH_TRIES번까지 다시 올린다. 한 번에 PUSH_TIMEOUT초를 넘기면 실패로 본다
