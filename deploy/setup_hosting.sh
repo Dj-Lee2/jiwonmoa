@@ -41,6 +41,13 @@ else
 
 $DOMAIN {
 	encode zstd gzip
+	# 방문 통계(GoatCounter, 같은 서버 127.0.0.1:8090): /count·/count.js만 통계 서버로. 통계 서버가 없으면 이 묶음을 빼도 된다
+	@goatcounter path /count /count.js
+	handle @goatcounter {
+		reverse_proxy 127.0.0.1:8090 {
+			header_up Host ${GOATCOUNTER_VHOST:-jiwonmoa-stats.72-60-43-133.nip.io}
+		}
+	}
 	root * $DEST/site
 	file_server
 	# 없는 주소는 지원모아 모양의 안내(site/404.html, 상태 코드 404 그대로)
