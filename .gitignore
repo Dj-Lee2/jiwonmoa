@@ -15,6 +15,7 @@ data/
 reports/
 logs/
 site/data/
+site/n/
 
 # 외부 디자인을 정리한 참고 문서(재배포하지 않음)
 DESIGN*.md

@@ -2,3 +2,4 @@ User-agent: *
 Allow: /
 
 Sitemap: https://jiwonmoa.orfa.shop/sitemap.xml
+Sitemap: https://jiwonmoa.orfa.shop/n/sitemap.xml

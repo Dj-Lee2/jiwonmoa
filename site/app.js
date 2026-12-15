@@ -390,8 +390,10 @@
     if (e.key === CAL_KEY) { cals = loadList(CAL_KEY); if (state.tab === "home") renderHome(); }
   });
 
-  /* 공유 주소: 그 공고 상세로 바로 열리는 주소(지역 등 다른 조건은 넣지 않는다) */
+  /* 공유 주소: 모집 공고는 공고마다 있는 페이지(/n/출처-번호/, collector/build_pages.py — 검색엔진·링크 미리보기용),
+   * 공공서비스는 그 상세로 바로 열리는 주소(지역 등 다른 조건은 넣지 않는다) */
   function shareUrl(item) {
+    if (item.k !== "s" && /^[a-z0-9]+:[A-Za-z0-9_-]+$/.test(item.id)) return location.origin + "/n/" + item.id.replace(":", "-") + "/";
     return location.origin + location.pathname + "#tab=" + (item.k === "s" ? "services" : "open") + "&id=" + encodeURIComponent(item.id);
   }
 

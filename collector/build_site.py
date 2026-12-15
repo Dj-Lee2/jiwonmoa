@@ -11,6 +11,7 @@ import re
 import sqlite3
 import sys
 
+from build_pages import recently_closed, write_pages
 from collect import DB_PATH
 from common import ROOT
 from normalize import PERSONAS, REGIONS, SUPPORTS, status_of
@@ -595,6 +596,12 @@ def main():
     }
     # 다른 서비스용 농업 묶음은 상세 글을 떼기 전(목록 요약 sm·운영기관 op가 아직 붙어 있을 때) 만든다
     feed = agri_feed(notices, services, meta["builtAt"])
+    # 공고마다 검색엔진용 정적 페이지(site/n/). 상세 글을 떼기 전에 만든다. 실패해도 화면 자료는 그대로 만든다
+    try:
+        closed = recently_closed(all_rows, {n["id"] for n in notices}, today, compact)
+        print(f"site/n/  공고 페이지 {write_pages(notices, closed, today, runs):,}개(최근 마감 {len(closed):,} 포함)")
+    except Exception as e:  # noqa: BLE001 — 페이지는 덤, 화면 자료가 먼저
+        print(f"!!! 공고 페이지 생성 실패: {e}")
     buckets = split_details(services, notices)
     notice_text = split_notice_text(notices)
     history = persona_history(all_rows, last_run, today)

@@ -64,7 +64,7 @@ def read_js(name, var):
     return json.loads(text[len(f"window.{var}="):].rstrip().rstrip(";"))
 
 
-SITE_PATHS = ("/", "/data/meta.js", "/data/notices.js", "/app.min.js", "/style.min.css")
+SITE_PATHS = ("/", "/data/meta.js", "/data/notices.js", "/app.min.js", "/style.min.css", "/page.css", "/n/sitemap.xml")
 
 
 def http_codes():
@@ -132,6 +132,10 @@ def run_checks(now, slot):
         if closed:
             problems.append(f"이미 마감된 공고 {closed}건이 목록에 남음")
         facts["notices"] = len(notices)
+        # 공고마다 있는 검색엔진용 페이지(collector/build_pages.py): 목록의 공고는 모두 있어야 한다
+        missing = sum(1 for i in ids if not (ROOT / "site" / "n" / i.replace(":", "-", 1) / "index.html").exists())
+        if missing:
+            problems.append(f"공고 페이지(/n/) 없음 {missing}건")
         facts["services"] = (meta.get("counts") or {}).get("services", 0)
         if not notices or not facts["services"]:
             problems.append("공고 또는 공공서비스가 0건")
