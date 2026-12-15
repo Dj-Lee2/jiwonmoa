@@ -34,7 +34,7 @@
     { group: "공통", big: true, sel: "footer.foot", name: "맨 아래(하단)", code: "footer.foot",
       desc: "사이트 이름·마지막 수집 시각, 이용 안내·개인정보 안내, 원문 사이트 알약, 자료 출처(공공누리 표시), 지도 출처, 저작권 줄이 있습니다." },
     { group: "공통", sel: ".foot-menu", name: "이용 안내 · 개인정보 안내", code: ".foot-menu · openInfo()",
-      desc: "누르면 가운데 창(#infoDialog)으로 무엇을 모으는지, 용어 뜻, 찾는 방법, 개인정보를 어떻게 다루는지(서버에 방문 기록을 남기지 않음 등)를 보여 줍니다." },
+      desc: "누르면 가운데 창(#infoDialog)으로 무엇을 모으는지, 용어 뜻, 찾는 방법, 개인정보를 어떻게 다루는지(쿠키·외부 분석 도구를 쓰지 않음 등)를 보여 줍니다." },
     { group: "공통", sel: ".foot-links", name: "원문 사이트 알약", code: ".foot-links",
       desc: "공고 원문이 있는 사이트(기업마당·K-Startup·보조금24·보조금 통합포털·보탬e·농업e지)로 가는 바로가기입니다." },
     { group: "공통", sel: ".foot-bottom", name: "자료 출처 · 저작권", code: ".foot-bottom",
